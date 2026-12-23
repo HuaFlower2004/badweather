@@ -28,6 +28,10 @@ class Turn:
     def streamed(self) -> bool:
         return self.reply.events is not None
 
+    def repeated_for(self, request: Request) -> Turn:
+        """The same answer once more, to another request."""
+        return replace(self, request=request, reply=self.dialect.reply(self.answer, request))
+
     def rewritten(self, **changes: Any) -> Reply:
         """The same reply around a changed answer."""
         return self.dialect.reply(replace(self.answer, **changes), self.request)

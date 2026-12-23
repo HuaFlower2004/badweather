@@ -3,8 +3,8 @@ from __future__ import annotations
 import json
 import re
 from abc import ABC, abstractmethod
-from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass, replace
 from typing import Any, ClassVar
 
 from badweather.wire import Reply, Request
@@ -30,8 +30,14 @@ class Answer:
 
 class Dialect(ABC):
     name: ClassVar[str]
-    path: ClassVar[str]
-    stops: ClassVar[Mapping[str, str]]
+    path: ClassVar[str]  # what the path of a request ends with
+    stops: ClassVar[Mapping[str, str]]  # what this API calls the reasons to stop
+    overloaded: ClassVar[int]  # the HTTP status for "try again later"
+    heartbeat: ClassVar[bytes] = b": keep-alive\n\n"  # what keeps a silent stream open
+    extra_event: ClassVar[bytes]  # an event that clients have to skip
+    extra_event_at: ClassVar[int] = 1  # and its place in the stream
+    has_finish_reason: ClassVar[bool] = True
+    has_optional_usage: ClassVar[bool] = True
 
     def reply(self, answer: Answer, request: Request) -> Reply:
         """The answer in the form that the request asks for."""
@@ -44,6 +50,10 @@ class Dialect(ABC):
 
     def wants_stream(self, request: Request) -> bool:
         return bool(field_of(request, "stream"))
+
+    def passes_broken_arguments(self, request: Request) -> bool:
+        """Can the arguments of a tool call reach the program without having been checked?"""
+        return True
 
     @abstractmethod
     def document(self, answer: Answer, request: Request) -> dict[str, Any]: ...
@@ -92,6 +102,18 @@ def dump(payload: Any) -> bytes:
 def sse(payload: Any, event: str | None = None) -> bytes:
     name = f"event: {event}\n".encode() if event else b""
     return name + b"data: " + dump(payload) + b"\n\n"
+
+
+def edited(reply: Reply, change: Callable[[dict[str, Any]], dict[str, Any]]) -> Reply:
+    """The same reply, with a change to its JSON body or to the JSON of each of its events."""
+    if reply.events is None:
+        return replace(reply, body=dump(change(json.loads(reply.body))))
+    events = []
+    for event in reply.events:
+        payload = payload_of(event)
+        name = re.match(rb"event: ?(\S+)", event)
+        events.append(sse(change(payload), name and name[1].decode()) if payload else event)
+    return replace(reply, events=tuple(events))
 
 
 def payload_of(event: bytes) -> dict[str, Any]:

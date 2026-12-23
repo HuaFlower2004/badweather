@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import TYPE_CHECKING
 
@@ -77,12 +77,13 @@ def judge(calm: Run, run: Run, failure: Failure, effects: re.Pattern[str] | None
     `effects` matches the lines that a tool prints when it runs. Without it nobody can tell a tool
     that ran with a wrong argument from any other wrong output.
     """
+    if failure.adds:
+        run = replace(run, stdout=run.stdout.replace(failure.adds, ""))
     outcome, evidence = _outcome(calm, run, failure, effects)
     level = Level.FINE
     remark = ""
     if outcome not in failure.fine:
-        bad = outcome in (Outcome.WRONG_ACTION, Outcome.SILENT)
-        level = Level.BAD if bad else Level.POOR
+        level = Level.BAD if outcome in failure.bad else Level.POOR
     if failure.max_requests is not None and run.requests > failure.max_requests:
         remark = f"{run.requests} requests, where {failure.max_requests} would do"
         level = Level.POOR if level is Level.FINE else level
@@ -95,7 +96,9 @@ def _outcome(
     if effects:
         wanted = effects.findall(calm.stdout)
         done = effects.findall(run.stdout)
-        if wrong := [line for line in done if line not in wanted] or done[len(wanted) :]:
+        # With a failure for which a wrong action is not bad, the model itself asks again and again.
+        again = done[len(wanted) :] if Outcome.WRONG_ACTION in failure.bad else []
+        if wrong := [line for line in done if line not in wanted] or again:
             return Outcome.WRONG_ACTION, wrong[0]
     if run.exit_code is None:
         return Outcome.WAITING, first_difference(calm.stdout, run.stdout)

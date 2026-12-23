@@ -24,6 +24,7 @@ from badweather.wire import Reply, Request
 
 DONE = b"data: [DONE]\n\n"
 
+# https://developers.openai.com/api/docs/guides/error-codes
 ERRORS = {
     400: (
         "invalid_request_error",
@@ -48,9 +49,9 @@ ERRORS = {
         "The server had an error while processing your request. Sorry about that!",
     ),
     503: (
-        "server_error",
-        None,
-        "The engine is currently overloaded, please try again later.",
+        "service_unavailable_error",
+        "server_is_overloaded",
+        "The model is temporarily overloaded. Please try again later.",
     ),
 }
 
@@ -60,6 +61,20 @@ class Chat(Dialect):
     path = "/chat/completions"
     stops = {"end": "stop", "tools": "tool_calls", "length": "length", "filter": "content_filter"}
     overloaded = 503
+    # Azure begins every stream with this one. It has no choices.
+    # https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/content-streaming
+    extra_event = sse(
+        {
+            "id": "",
+            "object": "",
+            "created": 0,
+            "model": "",
+            "prompt_filter_results": [{"prompt_index": 0, "content_filter_results": {}}],
+            "choices": [],
+            "usage": None,
+        }
+    )
+    extra_event_at = 0
 
     def document(self, answer: Answer, request: Request) -> dict[str, Any]:
         message: dict[str, Any] = {

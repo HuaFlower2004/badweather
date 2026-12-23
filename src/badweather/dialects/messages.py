@@ -36,6 +36,9 @@ class Messages(Dialect):
     path = "/messages"
     stops = {"end": "end_turn", "tools": "tool_use", "length": "max_tokens", "filter": "refusal"}
     overloaded = 529
+    heartbeat = sse({"type": "ping"}, "ping")
+    extra_event = sse({"type": "message_weather", "weather": "bad"}, "message_weather")
+    has_optional_usage = False
 
     def document(self, answer: Answer, request: Request) -> dict[str, Any]:
         blocks: list[dict[str, Any]] = []
@@ -139,6 +142,10 @@ class Messages(Dialect):
         contents = [m.get("content") for m in messages if isinstance(m.get("content"), list)]
         blocks = [block for content in contents for block in content]
         return [text_of(b.get("content")) for b in blocks if b.get("type") == "tool_result"]
+
+    def passes_broken_arguments(self, request: Request) -> bool:
+        names = self.tools(request)
+        return self.wants_stream(request) and any(self._eager(request, name) for name in names)
 
     def _eager(self, request: Request, name: str) -> bool:
         """Does the program want tool inputs as they are written, or only whole parameters?"""

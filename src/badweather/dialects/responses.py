@@ -27,6 +27,8 @@ class Responses(Dialect):
     # This API has a status instead of a finish reason. Here are the reasons for an incomplete one.
     stops = {"length": "max_output_tokens", "filter": "content_filter"}
     overloaded = 503
+    extra_event = sse({"type": "response.weather", "sequence_number": 0}, "response.weather")
+    has_finish_reason = False
 
     def document(self, answer: Answer, request: Request) -> dict[str, Any]:
         whole = answer.stop in ("end", "tools")

@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 import threading
 import time
+from collections import Counter
 from dataclasses import dataclass, field
 
 from badweather.conversation import Builtin, Conversation, Turn
@@ -38,9 +39,10 @@ class Server:
         with Server(CATALOGUE["cut-stream"]) as server:
             client = OpenAI(base_url=server.openai_url, api_key="none")
 
-    The failure strikes answer number `at` of the conversation, or every answer if `at` is None. A
-    failure that passes hits the first attempt, and the retry gets the good answer. After that it
-    starts over, so that the next run of a program sees the same as the first.
+    The failure strikes answer number `at` of the conversation, or every answer if `at` is None. One
+    that passes hits the first attempts, and the next one gets the good answer. After that it starts
+    over, so that a second run of a program sees the same as the first. One that stays hits every
+    later request too.
     """
 
     def __init__(
@@ -55,7 +57,8 @@ class Server:
         self.at = at
         self.port = port
         self.visits: list[Visit] = []
-        self._strikes: dict[int, list[float]] = {}  # answer number -> when the failure struck
+        self._attempts: Counter[int] = Counter()  # that a passing failure hit, for each answer
+        self._onset: tuple[float, Turn] | None = None  # when a lasting failure began, and where
         self._connections: set[asyncio.Task[None]] = set()
         self._ready: threading.Event = threading.Event()
         self._problem: OSError | None = None
@@ -132,8 +135,9 @@ class Server:
             steps = turn.steps()
         else:
             visit.turn = turn.number
-            visit.spoiled = self._strikes_now(turn)
-            steps = self.failure.spoil(turn) if visit.spoiled else turn.reply.steps()
+            victim = self._victim(turn)
+            visit.spoiled = victim is not None
+            steps = self.failure.spoil(victim) if self.failure and victim else turn.reply.steps()
         for step in steps:
             visit.sent.append((self._now(), step))
             try:
@@ -147,20 +151,27 @@ class Server:
         visit.end = "complete"
         return True
 
-    def _strikes_now(self, turn: Turn) -> bool:
+    def _victim(self, turn: Turn) -> Turn | None:
+        """The answer that the failure spoils now, or None if this request has good weather."""
         failure = self.failure
-        if failure is None or self.at not in (None, turn.number) or not failure.needs(turn):
-            return False
-        strikes = self._strikes.setdefault(turn.number, [])
-        if failure.seconds is not None:
-            over = strikes and self._now() - strikes[0] >= failure.seconds - TOLERANCE
-        else:
-            over = failure.times is not None and len(strikes) >= failure.times
-        if over:
-            strikes.clear()
-            return False
-        strikes.append(self._now())
-        return True
+        if failure is None:
+            return None
+        if self._onset:
+            began, first = self._onset
+            if failure.seconds is None or self._now() - began < failure.seconds - TOLERANCE:
+                return first.repeated_for(turn.request)
+            self._onset = None
+            return None
+        if self.at not in (None, turn.number) or not failure.needs(turn):
+            return None
+        if failure.times is None or failure.seconds is not None:
+            self._onset = (self._now(), turn)
+            return turn
+        if self._attempts[turn.number] >= failure.times:
+            self._attempts[turn.number] = 0
+            return None
+        self._attempts[turn.number] += 1
+        return turn
 
     def _now(self) -> float:
         return time.perf_counter() - self._start
