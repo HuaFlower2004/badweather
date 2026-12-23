@@ -1,0 +1,5 @@
+title = "LangChain"
+language = "Python"
+package = "langchain"
+docs = "https://docs.langchain.com/oss/python/langchain/quickstart"
+modes = ["plain", "stream", "agent", "agent-stream"]

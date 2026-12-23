@@ -1,0 +1,5 @@
+title = "openai"
+language = "Python"
+package = "openai"
+docs = "https://github.com/openai/openai-python#usage"
+modes = ["plain", "stream"]

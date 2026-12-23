@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling>=1.26", "hatch-fancy-pypi-readme>=24.1"]
+build-backend = "hatchling.build"
+
+[project]
+name = "badweather"
+version = "0.1.0"
+description = "A local LLM API that fails on purpose. See what your agent, and the library under it, does when the stream breaks."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "HuaFlower2004" }]
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+badweather = "badweather.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.14"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "C4", "PIE", "PT", "RET", "PERF"]
+ignore = ["RUF012"]  # the mutable class attributes here are tables that nobody changes
+
+[tool.ruff.lint.isort]
+extra-standard-library = ["tomllib"]
