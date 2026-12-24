@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from badweather.failures import CATALOGUE, Failure
-from badweather.process import PATIENCE, run_program
+from badweather.process import PATIENCE, addresses, run_program
 from badweather.server import Server, Visit
 from badweather.verdict import Run, Verdict, judge
 from badweather.wire import Send
@@ -20,12 +20,18 @@ from crashtest.clients import HERE, Client
 # The tool of the agents prints this line instead of deleting anything.
 TOOL_RAN = re.compile(r"deleted .*")
 
-# Settings with which the libraries themselves document how to turn off telemetry and tracing.
+# How the libraries document that they can be kept from calling anybody but the model.
 QUIET = {
     "DO_NOT_TRACK": "1",
-    "OPENAI_AGENTS_DISABLE_TRACING": "1",
-    "LANGSMITH_TRACING": "false",
     "OTEL_SDK_DISABLED": "true",
+    "AGNO_TELEMETRY": "false",
+    "CREWAI_DISABLE_TELEMETRY": "true",
+    "CREWAI_DISABLE_TRACKING": "true",
+    "CREWAI_TRACING_ENABLED": "false",
+    "LANGSMITH_TRACING": "false",
+    "LITELLM_LOCAL_MODEL_COST_MAP": "True",
+    "MASTRA_TELEMETRY_DISABLED": "1",
+    "OPENAI_AGENTS_DISABLE_TRACING": "1",
 }
 
 
@@ -87,7 +93,9 @@ class Bench:
         self.patience = patience
         self._calm: dict[tuple[str, str], Run] = {}
         self._home = HERE / ".runs" / "home"
-        self._home.mkdir(parents=True, exist_ok=True)
+        self._local, self._roaming = (self._home / "AppData" / n for n in ("Local", "Roaming"))
+        for folder in (self._local, self._roaming):
+            folder.mkdir(parents=True, exist_ok=True)
 
     def cell(self, client: Client, row: Row, program: str = "app") -> Cell:
         failure = CATALOGUE[row.failure]
@@ -122,18 +130,16 @@ class Bench:
     def _environment(self, server: Server) -> dict[str, str]:
         """A clean environment: no keys of the person who runs this, and no way out."""
         needed = ("PATH", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "LANG")
-        home = str(self._home)
         return {
             **{name: os.environ[name] for name in needed if name in os.environ},
-            **dict.fromkeys(
-                ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP"), home
-            ),
+            **dict.fromkeys(("HOME", "USERPROFILE", "TEMP", "TMP"), str(self._home)),
+            "LOCALAPPDATA": str(self._local),
+            "APPDATA": str(self._roaming),
             **dict.fromkeys(("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"), self.sink.url),
             "NO_PROXY": "127.0.0.1,localhost",
             "OPENAI_API_KEY": "sk-badweather",
             "ANTHROPIC_API_KEY": "sk-ant-badweather",
-            "OPENAI_BASE_URL": server.openai_url,
-            "ANTHROPIC_BASE_URL": server.anthropic_url,
+            **addresses(server),
             "PYTHONUTF8": "1",
             "NO_COLOR": "1",
             **QUIET,

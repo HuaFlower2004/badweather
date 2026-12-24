@@ -8,7 +8,7 @@ import sys
 from badweather.verdict import Outcome
 from badweather.wire import HangUp, Send, Wait
 from crashtest.cells import Bench, Cell, Sink
-from crashtest.clients import load
+from crashtest.clients import Client, load
 from crashtest.rows import ROWS
 
 SYMBOLS = {
@@ -29,6 +29,7 @@ def main() -> None:
     parser.add_argument("row", nargs="?", choices=[row.id for row in ROWS])
     parser.add_argument("--bytes", action="store_true", help="show the bytes that were sent")
     parser.add_argument("--program", default="app", help="app or fixed")
+    parser.add_argument("--calm", action="store_true", help="only see what works in good weather")
     options = parser.parse_args()
     chosen = clients.values() if options.client == "all" else [clients[options.client]]
     rows = [row for row in ROWS if options.row in (None, row.id)]
@@ -38,6 +39,10 @@ def main() -> None:
         for client in chosen:
             if not client.installed:
                 client.install()
+            if options.calm:
+                for mode in client.modes:
+                    calm(bench, client, mode)
+                continue
             for row in rows:
                 if row.mode in client.modes:
                     cells.append(bench.cell(client, row, options.program))
@@ -46,6 +51,17 @@ def main() -> None:
             print("refused:", knock)
     if len(cells) > 1:
         table(cells)
+
+
+def calm(bench: Bench, client: Client, mode: str) -> None:
+    run = bench.run(client, mode)
+    print(f"{client.id} {client.version}  {mode}: exit code {run.exit_code}, {run.seconds:.1f} s")
+    for name, lines in (("stdout", run.stdout), ("stderr", run.stderr)):
+        for line in lines.splitlines()[-6:]:
+            print(f"  {name} | {line}")
+    for visit in run.visits:
+        how = "stream" if visit.request.json and visit.request.json.get("stream") else "document"
+        print(f"  {visit.at:5.2f} s  {visit.request.path}  answer {visit.turn}  {how}  {visit.end}")
 
 
 def table(cells: list[Cell]) -> None:

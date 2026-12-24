@@ -1,0 +1,5 @@
+title = "Agent Framework"
+language = "Python"
+package = "agent-framework-core"
+docs = "https://github.com/microsoft/agent-framework/tree/main/python/samples/02-agents/providers/openai"
+modes = ["plain", "stream", "agent", "agent-stream"]

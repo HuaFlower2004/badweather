@@ -1,4 +1,5 @@
 title = "openai"
+note = "responses"
 language = "Python"
 package = "openai"
 docs = "https://github.com/openai/openai-python#usage"

@@ -1,0 +1,5 @@
+title = "LiteLLM"
+language = "Python"
+package = "litellm"
+docs = "https://docs.litellm.ai/docs/"
+modes = ["plain", "stream"]

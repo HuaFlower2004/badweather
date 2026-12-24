@@ -1,0 +1,5 @@
+title = "Strands"
+language = "Python"
+package = "strands-agents"
+docs = "https://strandsagents.com/docs/user-guide/sdk/model-providers/openai/"
+modes = ["plain", "stream", "agent", "agent-stream"]

@@ -1,0 +1,5 @@
+title = "OpenAI Agents"
+language = "Python"
+package = "openai-agents"
+docs = "https://openai.github.io/openai-agents-python/quickstart/"
+modes = ["plain", "stream", "agent", "agent-stream"]

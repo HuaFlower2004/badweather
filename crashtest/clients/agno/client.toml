@@ -1,0 +1,5 @@
+title = "Agno"
+language = "Python"
+package = "agno"
+docs = "https://docs.agno.com/agents/running-agents"
+modes = ["plain", "stream", "agent", "agent-stream"]

@@ -1,0 +1,5 @@
+title = "LlamaIndex"
+language = "Python"
+package = "llama-index-core"
+docs = "https://developers.llamaindex.ai/python/framework/getting_started/starter_example/"
+modes = ["plain", "stream", "agent", "agent-stream"]

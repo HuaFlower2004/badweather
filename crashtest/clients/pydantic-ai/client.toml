@@ -1,0 +1,5 @@
+title = "Pydantic AI"
+language = "Python"
+package = "pydantic-ai-slim"
+docs = "https://pydantic.dev/docs/ai/core-concepts/agent/"
+modes = ["plain", "stream", "agent", "agent-stream"]

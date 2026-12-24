@@ -1,0 +1,6 @@
+title = "openai"
+note = "chat completions"
+language = "Python"
+package = "openai"
+docs = "https://developers.openai.com/api/docs/guides/text"
+modes = ["plain", "stream"]

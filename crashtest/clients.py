@@ -25,6 +25,7 @@ class Client:
     package: str
     docs: str
     modes: tuple[str, ...]
+    note: str = ""
 
     @property
     def folder(self) -> Path:

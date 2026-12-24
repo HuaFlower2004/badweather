@@ -1,0 +1,5 @@
+title = "CrewAI"
+language = "Python"
+package = "crewai"
+docs = "https://docs.crewai.com/en/learn/streaming-crew-execution"
+modes = ["plain", "stream", "agent", "agent-stream"]
