@@ -30,7 +30,14 @@ run of a library installs it, as pinned here, into an environment of its own. Al
 - **The official addresses.** The programs have no address set, so they call `https://api.openai.com` or
   `https://api.anthropic.com`. Their environment names a proxy, as in a company network, and the proxy is the local
   server, with a certificate that only these programs trust. This matters: LangChain, for one, checks more when it talks
-  to the original API than when it talks to a server that speaks the same language.
+  to the original API than when it talks to a server that speaks the same language. `badweather run` moves the address
+  instead, and there the tool of the same program runs on half of the path:
+
+  ```sh
+  uv run badweather run --only cut-stream --action "deleted .*" -- \
+    crashtest/.envs/langchain/bin/python crashtest/clients/langchain/app.py agent-stream
+  ```
+
 - **No way out.** The programs get dummy keys, and the proxy refuses every other address. In the published run no
   library tried one.
 

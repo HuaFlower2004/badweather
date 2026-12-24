@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 
 import pytest
 
@@ -67,6 +68,38 @@ def test_a_link_to_the_code_names_the_version_that_was_measured():
             if note.code:
                 assert re.search(r"\.\w+#L\d+(-L\d+)?$", note.code), note.code
                 assert "/main/" not in note.code
+
+
+def test_the_readmes_say_what_is_in_the_table(results):
+    the_table = table()
+    bad = Counter(
+        row.id
+        for client in the_table.clients
+        for row in the_table.rows
+        if (cell := the_table.cell(client, row)) and cell["level"] == Level.BAD.value
+    )
+    said = {
+        "README.md": [
+            f"{the_table.libraries} LLM libraries",
+            f"10 of the {len(ROWS)} situations",
+            f"In {bad['cut-stream']} of {len(the_table.clients)} programs",
+            f"All {bad.total()} red cells",
+        ],
+        "README.zh-CN.md": [
+            f"{the_table.libraries} 个常用的大模型库",
+            f"{len(ROWS)} 种情况",
+            f"{len(the_table.clients)} 个程序里有 {bad['cut-stream']} 个",
+            f"{bad.total()} 个红格子加上",
+        ],
+    }
+    assert len(picture.COLUMNS) == 10
+    assert bad["tool-loop"] == 5
+    for name, sentences in said.items():
+        text = " ".join((HERE.parent / name).read_text("utf-8").split())
+        assert [each for each in sentences if each not in text] == []
+        for client, row_id in re.findall(r"badweather/#([\w-]+)/([\w-]+)", text):
+            row = next(row for row in ROWS if row.id == row_id)
+            assert results.cell(client, row), f"{client} {row_id}"
 
 
 def test_nothing_private_is_in_the_file():

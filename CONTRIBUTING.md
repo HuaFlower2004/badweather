@@ -3,7 +3,7 @@
 Three things are welcome above all:
 
 - **A cell that is wrong or unfair.** Say which one, and what the library does when it is used the way its
-  documentation shows. `python -m crashtest <library> <row> --bytes` prints everything there is to know about it.
+  documentation shows. `uv run python -m crashtest <library> <row> --bytes` prints everything there is to know about it.
 - **A failure from real life that is missing.** An example of the bytes and a link to a report of it are enough.
 - **A library that is missing.** [crashtest/README.md](crashtest/README.md) says how to add one.
 
