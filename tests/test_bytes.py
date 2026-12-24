@@ -9,6 +9,7 @@ import pytest
 import sse
 from conftest import PATHS, ask, request_body
 
+from badweather import wire
 from badweather.failures import CATALOGUE, Group
 
 CALM = "Yes, you can delete it. But copy Zoë's photos first."
@@ -41,6 +42,12 @@ def last_event(api: str, body: bytes) -> str:
 ENDS = {"chat": "[DONE]", "responses": "response.completed", "messages": "message_stop"}
 
 
+@pytest.fixture
+def unhurried(monkeypatch):
+    """Longer pauses between the packets, so that a busy machine reads them one by one too."""
+    monkeypatch.setattr(wire, "GAP", 0.05)
+
+
 @pytest.mark.parametrize("api", APIS)
 def test_a_good_document(server, api):
     response = ask(server(), api)
@@ -53,6 +60,7 @@ def test_a_good_document(server, api):
     assert (response.status, text) == (200, CALM)
 
 
+@pytest.mark.usefixtures("unhurried")
 @pytest.mark.parametrize("api", APIS)
 def test_a_good_stream(server, api):
     response = ask(server(), api, request_body(api, stream=True))
@@ -149,6 +157,7 @@ def test_unusual_but_legal_streams_say_the_same(server, api, failure):
     assert [event for event in sse.read(odd) if event in known] == known
 
 
+@pytest.mark.usefixtures("unhurried")
 def test_a_character_is_really_cut_in_two(server):
     response = ask(server("split-character"), "chat", request_body("chat", stream=True))
     first, second = "ë".encode()

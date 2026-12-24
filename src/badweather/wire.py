@@ -17,8 +17,8 @@ from functools import cached_property
 from http import HTTPStatus
 from typing import Any
 
-# The pause after each packet. Without it the kernel glues small packets together, and a client
-# that mishandles a character cut in two would never get to see one.
+# The pause after each packet. Without it a client that has something to do between two reads finds
+# several packets in one, and if it mishandles a character cut in two, it never gets to see one.
 GAP = 0.01
 
 FOREVER = 1e6
