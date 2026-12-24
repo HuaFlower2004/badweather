@@ -1,6 +1,6 @@
 """OpenAI chat completions, which most other providers and local servers speak too.
 
-https://platform.openai.com/docs/api-reference/chat
+https://developers.openai.com/api/reference/resources/chat
 """
 
 from __future__ import annotations

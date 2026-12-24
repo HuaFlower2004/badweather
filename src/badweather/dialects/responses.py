@@ -1,4 +1,4 @@
-"""OpenAI responses. https://platform.openai.com/docs/api-reference/responses"""
+"""OpenAI responses. https://developers.openai.com/api/reference/resources/responses"""
 
 from __future__ import annotations
 

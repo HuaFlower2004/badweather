@@ -197,7 +197,7 @@ def rate_limit(turn: Turn) -> Reply:
         ),
         Source(
             "RFC 9110: how long the client “ought to wait before making a follow-up request”",
-            "https://www.rfc-editor.org/rfc/rfc9110#field.retry-after",
+            "https://www.rfc-editor.org/rfc/rfc9110.html#field.retry-after",
         ),
     ),
 )
@@ -248,8 +248,7 @@ def outage(turn: Turn) -> Reply:
     "layer below, so one question should not become more than ten.",
     sources=(
         Source(
-            "Google SRE book: at most three attempts per request, and why retries at several "
-            "layers multiply",
+            "Google SRE book: “avoid amplifying retries by issuing retries at multiple levels”",
             "https://sre.google/sre-book/addressing-cascading-failures/",
         ),
         ANTHROPIC_ERRORS,
@@ -555,11 +554,11 @@ def empty(turn: Turn) -> Reply:
     "their own.",
     sources=(
         Source(
-            "pydantic-ai #10381: a new finish reason ends the run (fixed)",
+            "pydantic-ai #10381, closed: an unknown finish reason ended the run",
             "https://github.com/pydantic/pydantic-ai/issues/10381",
         ),
         Source(
-            "Anthropic: new values may be added to enum-like outputs",
+            "Anthropic: a version of the API may “add new variants to enum-like output values”",
             "https://platform.claude.com/docs/en/api/versioning",
         ),
     ),
@@ -686,7 +685,7 @@ def crlf(turn: Turn) -> Reply:
         SSE_STANDARD,
         Source(
             "OpenRouter: “occasionally sends comments to prevent connection timeouts”",
-            "https://openrouter.ai/docs/api/reference/streaming#additional-information",
+            "https://openrouter.ai/docs/api_reference/streaming#additional-information",
         ),
     ),
 )
