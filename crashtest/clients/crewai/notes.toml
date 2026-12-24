@@ -10,6 +10,7 @@ fix = "`Agent(max_retry_limit=0)`, or tools that can run twice without harm."
 rows = ["cut-stream", "length", "filtered"]
 outcomes = ["wrong result, silent"]
 why = "CrewAI knows the finish reason, but the result does not have it. It is only in an event on the event bus."
+code = "https://github.com/crewAIInc/crewAI/blob/1.15.54/lib/crewai/src/crewai/llms/base_llm.py#L872"
 issue = "https://github.com/crewAIInc/crewAI/issues/7013"
 fix = "Listen to `LLMCallCompletedEvent`, and look at its `finish_reason` before you use the result."
 

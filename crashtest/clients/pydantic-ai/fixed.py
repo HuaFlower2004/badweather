@@ -16,10 +16,15 @@ def delete_folder(path: str) -> str:
     return f"deleted {path}"
 
 
+def report(response):
+    print("state:", response.state, file=sys.stderr)
+    print("finish_reason:", response.finish_reason, file=sys.stderr)
+
+
 def run(agent, prompt):
     result = agent.run_sync(prompt)
     print(result.output)
-    print("finish_reason:", result.response.finish_reason, file=sys.stderr)
+    report(result.response)
 
 
 async def run_stream(agent, prompt):
@@ -27,10 +32,9 @@ async def run_stream(agent, prompt):
         async for text in result.stream_text(delta=True):
             print(text, end="", flush=True)
     print()
-    reason = result.response.finish_reason
-    if reason in (None, "length", "content_filter", "error"):
-        raise RuntimeError(f"the answer is not complete (finish_reason: {reason})")
-    print("finish_reason:", reason, file=sys.stderr)
+    report(result.response)
+    if result.response.state != "complete":
+        raise RuntimeError(f"the answer is not complete (state: {result.response.state})")
 
 
 match sys.argv[1]:

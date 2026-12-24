@@ -36,19 +36,22 @@ def agent():
     return CarefulAgent(tools=[delete_folder], llm=llm, system_prompt="You look after backups.")
 
 
-def plain():
-    response = llm.complete(QUESTION)
-    print(response)
+def report(response):
     print("finish_reason:", response.raw.choices[0].finish_reason, file=sys.stderr)
 
 
+def plain():
+    response = llm.complete(QUESTION)
+    print(response)
+    report(response)
+
+
 def stream():
-    raw = None
     for response in llm.stream_complete(QUESTION):
         print(response.delta, end="", flush=True)
-        raw = response.raw.model_dump()
     print()
-    check(raw)
+    report(response)
+    check(response.raw.model_dump())
 
 
 async def run_agent():

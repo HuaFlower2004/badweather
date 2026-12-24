@@ -16,9 +16,10 @@ def plain():
 
 def stream():
     for chunk in completion(model=MODEL, messages=MESSAGES, stream=True):
-        print(chunk.choices[0].delta.content or "", end="", flush=True)
-        if chunk.choices[0].finish_reason:
-            print("finish_reason:", chunk.choices[0].finish_reason, file=sys.stderr)
+        for choice in chunk.choices:  # none in the first chunk of Azure
+            print(choice.delta.content or "", end="", flush=True)
+            if choice.finish_reason:
+                print("finish_reason:", choice.finish_reason, file=sys.stderr)
     print()
 
 

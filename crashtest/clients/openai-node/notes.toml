@@ -2,7 +2,7 @@
 rows = ["cut-stream", "html-page-stream"]
 outcomes = ["wrong result, silent", "no result, silent"]
 why = "The loop over the events ends when the body ends. Whether `response.completed` came is for the program to check, and OpenAI's guide says so."
-code = "https://github.com/openai/openai-node/blob/v7.82.1/src/core/streaming.ts#L617"
+code = "https://github.com/openai/openai-node/blob/v7.82.1/src/core/streaming.ts#L712"
 docs = "https://developers.openai.com/api/docs/guides/streaming-responses"
 fix = "Remember the type of the last event, and throw an error if it is not `response.completed`."
 

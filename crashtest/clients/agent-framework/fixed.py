@@ -21,23 +21,29 @@ def agent(*tools):
     return Agent(client=client, instructions="You look after backups.", tools=list(tools))
 
 
+def report(response):
+    print("finish_reason:", response.finish_reason, file=sys.stderr)
+    # "Presence on a response indicates the operation is still in progress"
+    print("continuation_token:", response.continuation_token, file=sys.stderr)
+
+
 async def run(agent, prompt):
-    result = await agent.run(prompt)
-    print(result)
-    print("finish_reason:", result.finish_reason, file=sys.stderr)
+    response = await agent.run(prompt)
+    print(response)
+    report(response)
 
 
 async def run_stream(agent, prompt):
-    finish_reason = None
-    async for chunk in agent.run(prompt, stream=True):
+    stream = agent.run(prompt, stream=True)
+    async for chunk in stream:
         # The last update of a text holds all of it once more, to replace what came before.
         if chunk.text and chunk.contents[0].merge_mode != "replace":
             print(chunk.text, end="", flush=True)
-        finish_reason = chunk.finish_reason or finish_reason
     print()
-    if finish_reason in (None, "length", "content_filter"):
-        raise RuntimeError(f"the answer is not complete (finish_reason: {finish_reason})")
-    print("finish_reason:", finish_reason, file=sys.stderr)
+    response = await stream.get_final_response()
+    report(response)
+    if response.continuation_token:
+        raise RuntimeError("the answer is not complete")
 
 
 match sys.argv[1]:

@@ -1,9 +1,9 @@
 [[note]]
 rows = ["cut-stream"]
-outcomes = ["wrong result, silent"]
-why = "The stream ends without an error. What tells the difference is that no update had a `finish_reason`."
-code = "https://github.com/microsoft/agent-framework/blob/python-1.29.0/python/packages/openai/agent_framework_openai/_chat_client.py#L4537"
-fix = "Remember the `finish_reason` of the updates, and raise an error if there was none."
+outcomes = ["wrong result, flagged"]
+why = "The stream ends without an error, but the final response has a `continuation_token`, which means that it is not finished."
+code = "https://github.com/microsoft/agent-framework/blob/python-1.29.0/python/packages/openai/agent_framework_openai/_chat_client.py#L4536"
+fix = "After the stream, raise an error if the final response has a `continuation_token`."
 
 [[note]]
 rows = ["tool-loop"]

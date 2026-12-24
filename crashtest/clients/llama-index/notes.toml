@@ -9,7 +9,8 @@ fix = "A subclass of `FunctionAgent` that looks at the finish reason in `take_st
 [[note]]
 rows = ["cut-stream"]
 outcomes = ["wrong result, silent"]
-why = "The stream ends without an error. What tells the difference is the `finish_reason` in the last raw chunk, which is `None`."
+why = "The loop over the chunks ends when the body ends. What tells the difference is the `finish_reason` in the last raw chunk, which is `None`."
+code = "https://github.com/run-llama/llama_index/blob/v0.14.26/llama-index-integrations/llms/llama-index-llms-openai/llama_index/llms/openai/base.py#L549"
 issue = "https://github.com/run-llama/llama_index/issues/24348"
 fix = "Raise an error if the last `raw` has no `finish_reason`."
 

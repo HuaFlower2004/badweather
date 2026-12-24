@@ -16,10 +16,15 @@ def delete_folder(path: str) -> str:
     return f"deleted {path}"
 
 
+def report(response):
+    print("state:", response.state, file=sys.stderr)
+    print("finish_reason:", response.finish_reason, file=sys.stderr)
+
+
 def run(agent, prompt):
     result = agent.run_sync(prompt)
     print(result.output)
-    print("finish_reason:", result.response.finish_reason, file=sys.stderr)
+    report(result.response)
 
 
 async def run_stream(agent, prompt):
@@ -27,7 +32,7 @@ async def run_stream(agent, prompt):
         async for text in result.stream_text(delta=True):
             print(text, end="", flush=True)
     print()
-    print("finish_reason:", result.response.finish_reason, file=sys.stderr)
+    report(result.response)
 
 
 match sys.argv[1]:

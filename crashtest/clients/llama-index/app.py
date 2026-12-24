@@ -22,16 +22,21 @@ def agent():
     return FunctionAgent(tools=[delete_folder], llm=llm, system_prompt="You look after backups.")
 
 
+def report(response):
+    print("finish_reason:", response.raw.choices[0].finish_reason, file=sys.stderr)
+
+
 def plain():
     response = llm.complete(QUESTION)
     print(response)
-    print("finish_reason:", response.raw.choices[0].finish_reason, file=sys.stderr)
+    report(response)
 
 
 def stream():
     for response in llm.stream_complete(QUESTION):
         print(response.delta, end="", flush=True)
     print()
+    report(response)
 
 
 async def run_agent():

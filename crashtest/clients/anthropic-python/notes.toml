@@ -2,6 +2,7 @@
 rows = ["cut-stream"]
 outcomes = ["wrong result, silent"]
 why = "`text_stream` ends when the body ends. What tells the difference is the `stop_reason` of the message, which is `None` then."
+code = "https://github.com/anthropics/anthropic-sdk-python/blob/v2.25.0/src/anthropic/lib/streaming/_messages.py#L142"
 issue = "https://github.com/anthropics/anthropic-sdk-python/pull/2180"
 fix = "After the loop, raise an error if `stop_reason` is `None`."
 

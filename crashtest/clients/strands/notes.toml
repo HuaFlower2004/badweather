@@ -10,6 +10,7 @@ fix = "An `AfterModelCallEvent` hook that raises an error if the answer has no t
 rows = ["tool-loop"]
 outcomes = ["still waiting"]
 why = "There is no limit by default."
+code = "https://github.com/strands-agents/harness-sdk/blob/python/v1.71.0/strands-py/src/strands/agent/agent.py#L1030"
 docs = "https://strandsagents.com/docs/user-guide/concepts/agents/agent-loop/"
 fix = "`agent(prompt, limits={\"turns\": 10})`"
 

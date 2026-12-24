@@ -1,7 +1,7 @@
 [[note]]
 rows = ["error-in-stream", "reset-stream"]
 outcomes = ["wrong result, silent", "wrong result, flagged"]
-why = "Mastra asks again after an error in the stream, as documented. The text of the first attempt has already gone out, so the beginning comes twice."
+why = "Mastra asks again after an error in the stream, as documented. The text of the first attempt has already gone out, so in `textStream` the beginning comes twice. `await stream.text` is right."
 code = "https://github.com/mastra-ai/mastra/blob/@mastra/core@1.91.0/packages/core/src/processors/stream-error-retry-processor.ts#L240"
 docs = "https://mastra.ai/reference/processors/stream-error-retry-processor"
 fix = "`errorProcessors: []` for this call, and then look at `stream.error`."

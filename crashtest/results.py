@@ -18,7 +18,7 @@ from crashtest.rows import ROWS, Row
 
 FILE = HERE / "results.json"
 MOST_STEPS = 40  # a stream of pings has no end
-MOST_VISITS = 12  # and some agents ask thousands of times
+MOST_VISITS = 20  # and some agents ask thousands of times
 
 
 class Results:

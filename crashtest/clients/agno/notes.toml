@@ -9,7 +9,7 @@ fix = "Stream with `stream_events=True`. Each `ModelRequestCompleted` event has 
 rows = ["tool-loop"]
 outcomes = ["still waiting"]
 why = "There is no limit by default. With `tool_call_limit` Agno refuses to run the tool after so many calls, but it goes on asking the model."
-code = "https://github.com/agno-agi/agno/blob/v3.3.6/libs/agno/agno/models/base.py#L2186"
+code = "https://github.com/agno-agi/agno/blob/v3.3.6/libs/agno/agno/agent/agent.py#L201"
 fix = "Count the calls in the tool, and raise `StopAgentRun`."
 
 [[note]]

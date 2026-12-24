@@ -18,6 +18,7 @@ function h(tag, attributes = {}, ...children) {
 const prose = (text) => text.split(/`([^`]+)`/).map((part, i) => (i % 2 ? h("code", {}, part) : part));
 const link = (url, text) => h("a", { href: url }, text);
 const lines = (text, kind = "wrap") => h("pre", { class: kind }, h("code", {}, text || "(nothing)"));
+const count = (number, noun) => `${number.toLocaleString("en")} ${noun}${number === 1 ? "" : "s"}`;
 const more = (title, ...children) => h("details", {}, h("summary", {}, title), ...children);
 
 function badge(cell) {
@@ -81,7 +82,7 @@ function about(client, row) {
   const calm = data.good[client.id][row.mode];
   const apis = data.bytes[row.id] ?? {};
   const api = cell.visits[0]?.path.split("/v1/").at(-1);
-  const command = `python -m crashtest ${client.id} ${row.id} --bytes`;
+  const command = `uv run python -m crashtest ${client.id} ${row.id} --bytes`;
   const how = cell.exit_code === null ? "stopped after" : `exit code ${cell.exit_code} after`;
   const note = cell.note;
   const fixed = cell.fixed;
@@ -91,7 +92,7 @@ function about(client, row) {
       "p",
       { class: "verdict" },
       badge(cell),
-      h("span", { class: "quiet" }, `${cell.requests.toLocaleString("en")} requests, ${how} ${cell.seconds} s, ${cell.date}`),
+      h("span", { class: "quiet" }, `${count(cell.requests, "request")}, ${how} ${cell.seconds} s, ${cell.date}`),
     ),
     cell.remark ? h("p", {}, `${cell.remark}.`) : null,
     note ? h("p", {}, prose(note.why)) : null,

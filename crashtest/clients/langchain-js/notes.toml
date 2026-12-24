@@ -1,16 +1,16 @@
 [[note]]
-rows = ["cut-tool-call", "length-tool-stream"]
+rows = ["length-tool-stream"]
 outcomes = ["wrong action"]
-why = "LangChain closes the open quotes and brackets of half a tool call, so that the call can be shown while it grows. When the stream is over, the agent runs the tool with these repaired arguments."
+why = "LangChain closes the open quotes and brackets of half a tool call, so that the call can be shown while it grows. When the stream is over, the agent runs the tool with these repaired arguments. The message says that the token limit was reached, but nothing looks at it."
 code = "https://github.com/langchain-ai/langchainjs/blob/@langchain/core@1.5.7/libs/langchain-core/src/messages/utils.ts#L681"
 issue = "https://github.com/langchain-ai/langchainjs/issues/11469"
-fix = "A middleware with `afterModel` that throws if the message has no finish reason, or one like `length`. It runs before the tools."
+fix = "A middleware with `afterModel` that throws if the finish reason says that the answer is not complete. It runs before the tools."
 
 [[note]]
-rows = ["cut-stream"]
-outcomes = ["wrong result, silent"]
-why = "The stream ends without an error. What tells the difference is `finish_reason` in the metadata of the message, which is missing."
-fix = "Add up the chunks, and throw an error if the sum has no `finish_reason`."
+rows = ["cut-stream", "cut-tool-call"]
+outcomes = ["clear error"]
+why = "LangChain wants a finish reason at the end of a stream, but only from api.openai.com. With any other address the text just ends, and the agent runs the tool on `/backups` instead of `/backups/2019`. There, `requireFinishSignal: true` turns the check on."
+code = "https://github.com/langchain-ai/langchainjs/blob/@langchain/openai@1.9.1/libs/providers/langchain-openai/src/chat_models/base.ts#L669"
 
 [[note]]
 rows = ["bad-json"]

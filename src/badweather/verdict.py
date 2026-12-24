@@ -24,7 +24,8 @@ class Outcome(str, Enum):
     """The rules are applied from top to bottom, and the first one that fits counts."""
 
     WRONG_ACTION = "wrong action"
-    """A tool ran with arguments that the model did not write, or more often than it asked."""
+    """A tool ran with arguments that the model did not write, or more often than in good
+    weather."""
 
     WAITING = "still waiting"
     """The program was still running when the patience ran out, and was stopped."""

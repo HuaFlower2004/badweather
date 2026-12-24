@@ -47,6 +47,7 @@ def test_a_bad_cell_comes_with_a_reason_and_with_a_fix_that_was_measured(results
             if cell and cell["level"] == Level.BAD.value:
                 note = note_on(notes, row.id, cell["outcome"])
                 assert note, f"{client} {row.id} needs a note"
+                assert note.code, f"{client} {row.id} needs a link to the line that decides"
                 assert note.fix, f"{client} {row.id} needs a fix"
                 assert cell["fixed"]["level"] != Level.BAD.value, f"{client} {row.id}"
 

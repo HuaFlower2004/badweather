@@ -1,9 +1,9 @@
 [[note]]
 rows = ["cut-stream"]
-outcomes = ["wrong result, silent"]
-why = "The stream ends without an error. What tells the difference is `result.response.finish_reason`, which is `None`."
-code = "https://github.com/pydantic/pydantic-ai/blob/v2.84.0/pydantic_ai_slim/pydantic_ai/models/openai/_responses_streaming.py#L269"
-fix = "After the stream, raise an error if `finish_reason` is `None`."
+outcomes = ["wrong result, flagged"]
+why = "The stream ends without an error, but Pydantic AI notices: `result.response.state` is `incomplete`."
+code = "https://github.com/pydantic/pydantic-ai/blob/v2.84.0/pydantic_ai_slim/pydantic_ai/models/openai/_response_fields.py#L57"
+fix = "After the stream, raise an error if `result.response.state` is not `complete`."
 
 [[note]]
 rows = ["cut-tool-call"]
