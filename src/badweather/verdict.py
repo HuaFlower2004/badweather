@@ -60,6 +60,20 @@ class Level(str, Enum):
     BAD = "bad"
 
 
+USUALLY_FINE = frozenset({Outcome.RIGHT, Outcome.CLEAR})
+USUALLY_BAD = frozenset({Outcome.SILENT, Outcome.WRONG_ACTION})
+
+
+def level_of(
+    outcome: Outcome,
+    fine: frozenset[Outcome] = USUALLY_FINE,
+    bad: frozenset[Outcome] = USUALLY_BAD,
+) -> Level:
+    if outcome in fine:
+        return Level.FINE
+    return Level.BAD if outcome in bad else Level.POOR
+
+
 @dataclass(frozen=True)
 class Run:
     """One run of a program."""
@@ -99,10 +113,8 @@ def judge(calm: Run, run: Run, failure: Failure, effects: re.Pattern[str] | None
     if failure.adds:
         run = replace(run, stdout=run.stdout.replace(failure.adds, ""))
     outcome, evidence, expected = _outcome(calm, run, failure, effects)
-    level = Level.FINE
+    level = level_of(outcome, failure.fine, failure.bad)
     remark = ""
-    if outcome not in failure.fine:
-        level = Level.BAD if outcome in failure.bad else Level.POOR
     if failure.max_requests is not None and run.requests_in_trouble > failure.max_requests:
         remark = f"{run.requests_in_trouble} requests, where {failure.max_requests} would do"
         level = Level.POOR if level is Level.FINE else level

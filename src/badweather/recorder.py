@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import contextlib
 import json
 import threading
 import urllib.error
@@ -10,7 +9,8 @@ import urllib.request
 from collections.abc import Mapping
 from http.client import HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import IO, Any
+from typing import Any
+from urllib.response import addinfourl
 
 from badweather.recording import Exchange, secrets_in, split_events
 from badweather.wire import LAST_CHUNK, Reply, chunk
@@ -86,8 +86,9 @@ class Recorder:
         with self._lock:
             place = len(self.exchanges)
             self.exchanges.append(Exchange(path, _parsed(body), Reply(502)))
+        answer: addinfourl
         try:
-            answer: IO[bytes] = urllib.request.build_opener(_NoRedirect).open(request)
+            answer = urllib.request.build_opener(_NoRedirect).open(request)
         except urllib.error.HTTPError as error:
             answer = error  # an answer like any other, only not a 200
         except OSError as problem:
@@ -95,15 +96,16 @@ class Recorder:
             _send(client, 502, {"content-type": "text/plain"}, message.encode())
             return
         with answer:
+            status = answer.status or 200
             kind = answer.headers.get("content-type", "")
             kept = {n: v for n, v in answer.headers.items() if n.lower() not in HOP}
             if kind.startswith("text/event-stream"):
                 events = split_events(_relay(client, answer, kept))
-                reply = Reply(answer.status, {"content-type": kind}, events=events)
+                reply = Reply(status, {"content-type": kind}, events=events)
             else:
                 document = answer.read()
-                _send(client, answer.status, kept, document)
-                reply = Reply(answer.status, {"content-type": kind}, document)
+                _send(client, status, kept, document)
+                reply = Reply(status, {"content-type": kind}, document)
         self.exchanges[place] = Exchange(path, _parsed(body), reply)
 
 
@@ -121,7 +123,9 @@ def _parsed(body: bytes) -> Any:
         return body.decode("utf-8", "replace")
 
 
-def _send(client: BaseHTTPRequestHandler, status: int, headers: Mapping[str, str], body: bytes):
+def _send(
+    client: BaseHTTPRequestHandler, status: int, headers: Mapping[str, str], body: bytes
+) -> None:
     client.send_response_only(status)
     for name, value in {**headers, "content-length": str(len(body))}.items():
         client.send_header(name, value)
@@ -140,16 +144,21 @@ def _relay(client: BaseHTTPRequestHandler, answer: Any, headers: Mapping[str, st
         client.send_header(name, value)
     client.end_headers()
     whole = b""
-    to_client = client.wfile.write
+    client_listens = True
+
+    def pass_on(data: bytes) -> None:
+        nonlocal client_listens
+        try:
+            if client_listens:
+                client.wfile.write(data)
+        except ConnectionError:
+            client_listens = False
+
     try:
         while data := answer.read1(1 << 16):
             whole += data
-            try:
-                to_client(chunk(data))
-            except ConnectionError:
-                to_client = len  # which takes the bytes and does nothing with them
-        with contextlib.suppress(ConnectionError):
-            to_client(LAST_CHUNK)
+            pass_on(chunk(data))
+        pass_on(LAST_CHUNK)
     except (OSError, HTTPException):
         client.close_connection = True  # the API broke off, and so does the proxy
     return whole

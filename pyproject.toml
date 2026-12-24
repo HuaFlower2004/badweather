@@ -6,12 +6,35 @@ build-backend = "hatchling.build"
 name = "badweather"
 version = "0.1.0"
 description = "A local LLM API that fails on purpose. See what your agent, and the library under it, does when the stream breaks."
-readme = "README.md"
+dynamic = ["readme"]
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "HuaFlower2004" }]
 requires-python = ">=3.10"
 dependencies = []
+keywords = ["llm", "openai", "anthropic", "agents", "testing", "fault-injection", "streaming", "sse"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Framework :: Pytest",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Software Development :: Testing",
+  "Topic :: Software Development :: Testing :: Mocking",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/HuaFlower2004/badweather"
+Table = "https://huaflower2004.github.io/badweather/"
+Issues = "https://github.com/HuaFlower2004/badweather/issues"
+Changelog = "https://github.com/HuaFlower2004/badweather/blob/main/CHANGELOG.md"
 
 [project.entry-points.pytest11]
 badweather = "badweather.pytest_plugin"
@@ -20,10 +43,24 @@ badweather = "badweather.pytest_plugin"
 badweather = "badweather.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.14"]
+dev = ["mypy>=1.18", "pytest>=8", "ruff>=0.14"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md", "README.zh-CN.md", "CHANGELOG.md", "LICENSE"]
+
+# On PyPI there is no repository around the README: pictures and links need full addresses there.
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/markdown"
+fragments = [{ path = "README.md" }]
+substitutions = [
+  { pattern = '(srcset|src)="(?!https?://)([^"]+)"', replacement = '\1="https://raw.githubusercontent.com/HuaFlower2004/badweather/main/\2"' },
+  { pattern = '!\[([^\]]*)\]\((?!https?://)([^)]+)\)', replacement = '![\1](https://raw.githubusercontent.com/HuaFlower2004/badweather/main/\2)' },
+  { pattern = '(?<!!)\[([^\]]*)\]\((?!https?://|#)([^)]+)\)', replacement = '[\1](https://github.com/HuaFlower2004/badweather/blob/main/\2)' },
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-ra"
 
 [tool.ruff]
@@ -36,3 +73,8 @@ ignore = ["RUF012"]  # the mutable class attributes here are tables that nobody 
 
 [tool.ruff.lint.isort]
 extra-standard-library = ["tomllib"]
+
+[tool.mypy]
+files = ["src"]
+python_version = "3.10"
+strict = true

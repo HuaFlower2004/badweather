@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from badweather.conversation import Turn
+from badweather.dialects import Answer
 from badweather.dialects.base import document
 from badweather.recording import BadRecording, Exchange
 from badweather.wire import Reply, Request
@@ -74,7 +75,7 @@ class Replay:
             return False
         return _length(body) > _length(self.answers[position].request)
 
-    def _answer(self, position: int):
+    def _answer(self, position: int) -> Answer:
         exchange = self.answers[position]
         assert exchange.dialect is not None
         return exchange.dialect.read(exchange.reply)

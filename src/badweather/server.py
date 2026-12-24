@@ -146,8 +146,9 @@ class Server:
             except ConnectionError:
                 alive = False
             if not alive:
-                ours = isinstance(step, HangUp)
-                visit.end = ("reset" if step.reset else "closed") if ours else "the client left"
+                visit.end = "the client left"
+                if isinstance(step, HangUp):
+                    visit.end = "reset" if step.reset else "closed"
                 return False
         visit.end = "complete"
         return True

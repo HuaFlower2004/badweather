@@ -9,14 +9,15 @@ from __future__ import annotations
 
 import inspect
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from enum import Enum
+from typing import Any
 
 from badweather.conversation import Turn
 from badweather.dialects import Answer, ToolCall, pieces
 from badweather.dialects.base import edited
-from badweather.verdict import Outcome
+from badweather.verdict import USUALLY_BAD, USUALLY_FINE, Outcome
 from badweather.wire import FOREVER, LAST_CHUNK, HangUp, Reply, Send, Steps, Wait, chunk
 
 RIGHT, CLEAR, FLAGGED = Outcome.RIGHT, Outcome.CLEAR, Outcome.FLAGGED
@@ -27,7 +28,7 @@ class Group(str, Enum):
     HTTP = "Instead of an answer"
     STREAM = "In the middle of a stream"
     ANSWER = "In the answer"
-    TOOLS = "In a tool call"
+    TOOLS = "Around a tool call"
     LEGAL = "Unusual, but legal"
 
 
@@ -73,8 +74,8 @@ def failure(
     good: str,
     sources: tuple[Source, ...],
     names: str = "",
-    fine: tuple[Outcome, ...] = (RIGHT, CLEAR),
-    bad: tuple[Outcome, ...] = (SILENT, WRONG_ACTION),
+    fine: Iterable[Outcome] = USUALLY_FINE,
+    bad: Iterable[Outcome] = USUALLY_BAD,
     needs: Callable[[Turn], bool] = lambda turn: True,
     times: int | None = 1,
     seconds: float | None = None,
@@ -797,7 +798,7 @@ def extra_event(turn: Turn) -> Reply:
 def no_usage(turn: Turn) -> Reply:
     """The good answer without the field `usage`."""
 
-    def without(body: dict) -> dict:
+    def without(body: dict[str, Any]) -> dict[str, Any]:
         kept = {name: value for name, value in body.items() if name != "usage"}
         if isinstance(kept.get("response"), dict):
             kept["response"] = without(kept["response"])

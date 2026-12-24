@@ -49,7 +49,9 @@ class Runner:
         seen = {visit.turn.number: visit.turn for visit in self.calm.visits if visit.turn}
         return [seen[number] for number in sorted(seen)]
 
-    def plan(self, failures: Sequence[Failure] = (), quick: bool = False) -> list[tuple]:
+    def plan(
+        self, failures: Sequence[Failure] = (), quick: bool = False
+    ) -> list[tuple[Failure, int]]:
         """Which failure hits which answer. Some can only happen to a stream, or to a tool call."""
         steps = []
         for failure in failures or CATALOGUE.values():

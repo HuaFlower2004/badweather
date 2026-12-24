@@ -18,7 +18,7 @@ from badweather.process import addresses, surroundings
 from badweather.recorder import ANTHROPIC, OPENAI, Recorder
 from badweather.recording import FILE, BadRecording, Exchange, load, save
 from badweather.replay import Replay
-from badweather.runner import Runner, Unusable
+from badweather.runner import Case, Runner, Unusable
 from badweather.server import Server
 from badweather.verdict import Level
 
@@ -37,7 +37,7 @@ def main(arguments: list[str] | None = None) -> int:
             stream.reconfigure(encoding="utf-8", errors="replace")
     options = _parser().parse_args(arguments)
     try:
-        return options.do(options)
+        return int(options.do(options))
     except (BadRecording, Unusable) as problem:
         print(f"badweather: {problem}", file=sys.stderr)
         return 2
@@ -212,20 +212,18 @@ def _run(options: argparse.Namespace) -> int:
         raise Unusable("None of these failures can happen to the answers that the program gets.")
     names = {failure.id for failure, _ in plan}
     print(report.opening(runner, len(plan), len(names), paint), flush=True)
-    cases = []
-    group = None
-    for failure, hits in groupby(runner.cases(plan), lambda case: case.failure):
-        if failure.group is not group:
-            group = failure.group
-            print(f"{paint.bold(group.value)}")
-        hits = list(hits)
-        cases += hits
+    seen: list[Case] = []
+    for failure, cases in groupby(runner.cases(plan), lambda case: case.failure):
+        if not seen or failure.group is not seen[-1].failure.group:
+            print(paint.bold(failure.group.value))
+        hits = list(cases)
+        seen += hits
         print(report.line(hits, len(runner.turns), paint), flush=True)
         if options.show:
             for case in hits:
                 print("\n".join(report.full(case.run)))
-    print(report.closing(cases, " ".join(options.command), paint))
-    return int(any(case.verdict.level is Level.BAD for case in cases))
+    print(report.closing(seen, " ".join(options.command), paint))
+    return int(any(case.verdict.level is Level.BAD for case in seen))
 
 
 def _recording(file: Path | None) -> list[Exchange] | None:

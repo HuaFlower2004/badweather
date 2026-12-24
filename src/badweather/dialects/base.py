@@ -66,7 +66,7 @@ class Dialect(ABC):
         """The answer in a recorded reply."""
 
     @abstractmethod
-    def error(self, status: int, message: str) -> Reply:
+    def error(self, status: int, headers: Mapping[str, str] | None = None) -> Reply:
         """An error response, worded the way this API words it."""
 
     @abstractmethod
