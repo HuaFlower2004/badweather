@@ -53,7 +53,7 @@ class Client:
     def command(self, mode: str, program: str = "app") -> list[str]:
         if self.language == "Python":
             return [str(self._python), f"{program}.py", mode]
-        return [_which("node"), f"{program}.ts", mode]
+        return [which("node"), f"{program}.ts", mode]
 
     @cached_property
     def version(self) -> str:
@@ -80,28 +80,28 @@ class Client:
                 packages = [f"{name}@latest" for name in manifest["dependencies"]]
                 action = ["install", "--save-exact", *packages]
             quiet = ["--no-audit", "--no-fund", "--ignore-scripts"]
-            _call(_which("npm"), *action, *quiet, cwd=self.folder)
+            call(which("npm"), *action, *quiet, cwd=self.folder)
             return
-        uv = _which("uv")
+        uv = which("uv")
         if newest:
             options = ["--universal", "--python-version", PYTHON, "--no-header", "--no-annotate"]
             files = ["requirements.in", "-o", "requirements.txt"]
-            _call(uv, "pip", "compile", "--quiet", "--upgrade", *options, *files, cwd=self.folder)
-        _call(uv, "venv", "--quiet", "--clear", "--python", PYTHON, str(self._environment))
+            call(uv, "pip", "compile", "--quiet", "--upgrade", *options, *files, cwd=self.folder)
+        call(uv, "venv", "--quiet", "--clear", "--python", PYTHON, str(self._environment))
         target = ["--python", str(self._python), "-r", "requirements.txt"]
-        _call(uv, "pip", "install", "--quiet", "--compile-bytecode", *target, cwd=self.folder)
+        call(uv, "pip", "install", "--quiet", "--compile-bytecode", *target, cwd=self.folder)
         if self.prepare:
-            _call(str(self._python), "-c", self.prepare)
+            call(str(self._python), "-c", self.prepare)
 
 
-def _which(program: str) -> str:
+def which(program: str) -> str:
     path = shutil.which(program)
     if path is None:
         raise SystemExit(f"The crash test needs {program} on the PATH.")
     return path
 
 
-def _call(*command: str, cwd: Path | None = None) -> None:
+def call(*command: str, cwd: Path | None = None) -> None:
     subprocess.run(command, cwd=cwd, check=True, env=os.environ)
 
 

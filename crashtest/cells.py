@@ -5,7 +5,6 @@ from __future__ import annotations
 import ctypes
 import os
 import re
-import socketserver
 import sys
 import threading
 from collections import defaultdict
@@ -14,12 +13,12 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from badweather.failures import Failure
-from badweather.process import PATIENCE, addresses, run_program
+from badweather.process import PATIENCE, run_program
 from badweather.report import shortened
-from badweather.server import Server
 from badweather.verdict import Run, Verdict, judge
 from crashtest.clients import HERE, Client
 from crashtest.rows import Row
+from crashtest.stage import Certificate, Stage
 
 # The tool of the agents prints this line instead of deleting anything.
 TOOL_RAN = re.compile(r"deleted .*")
@@ -59,46 +58,15 @@ class FailsInGoodWeather(Exception):
     """The program does not work with this version of the library, so its cells mean nothing."""
 
 
-class Sink:
-    """A proxy that lets nothing through and remembers who knocked.
-
-    Every way out of this machine leads here, so that a library can neither phone home nor reach a
-    real API by accident.
-    """
-
-    def __init__(self) -> None:
-        self.knocks: list[str] = []
-        knocks = self.knocks
-
-        class Refuse(socketserver.StreamRequestHandler):
-            def handle(self) -> None:
-                knocks.append(self.rfile.readline(1000).decode("latin-1").strip())
-                self.wfile.write(b"HTTP/1.1 403 Forbidden\r\ncontent-length: 0\r\n\r\n")
-
-        self._server = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Refuse)
-        self._server.daemon_threads = True
-
-    @property
-    def url(self) -> str:
-        return f"http://127.0.0.1:{self._server.server_address[1]}"
-
-    def __enter__(self) -> Sink:
-        threading.Thread(target=self._server.serve_forever, daemon=True).start()
-        return self
-
-    def __exit__(self, *_: object) -> None:
-        self._server.shutdown()
-        self._server.server_close()
-
-
 class Bench:
     """Runs clients, and remembers how each of them behaves in good weather."""
 
-    def __init__(self, sink: Sink, patience: float = PATIENCE) -> None:
-        self.sink = sink
+    def __init__(self, patience: float = PATIENCE) -> None:
         self.patience = patience
+        self.refused: set[str] = set()  # whom the clients tried to reach apart from the APIs
         self._calm: dict[tuple[str, str], Run] = {}
         self._calming: defaultdict[tuple[str, str], threading.Lock] = defaultdict(threading.Lock)
+        self._certificate = Certificate(HERE / ".runs" / "certificate")
         self._home = HERE / ".runs" / "home"
         self._local, self._roaming = (self._home / "AppData" / n for n in ("Local", "Roaming"))
         for folder in (self._local, self._roaming):
@@ -129,10 +97,11 @@ class Bench:
         at: int | None = None,
         program: str = "app",
     ) -> Run:
-        with Server(failure, at=at) as server:
+        with Stage(self._certificate, failure, at) as stage:
             command = client.command(mode, program)
-            env = self._environment(server)
-            run = run_program(command, server, env, client.folder, self.patience)
+            env = self._environment(stage)
+            run = run_program(command, stage, env, client.folder, self.patience)
+        self.refused.update(stage.refused)
         # What is saved is what is judged, so that anybody can apply the rules to the saved output.
         private = [path for path in (HERE.parent, client.interpreter, Path.home()) if path]
         stdout, stderr = (
@@ -140,7 +109,7 @@ class Bench:
         )
         return replace(run, stdout=stdout, stderr=stderr)
 
-    def _environment(self, server: Server) -> dict[str, str]:
+    def _environment(self, stage: Stage) -> dict[str, str]:
         """A clean environment: no keys of the person who runs this, and no way out."""
         needed = ("PATH", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "LANG")
         return {
@@ -148,13 +117,10 @@ class Bench:
             **dict.fromkeys(("HOME", "USERPROFILE", "TEMP", "TMP"), str(self._home)),
             "LOCALAPPDATA": str(self._local),
             "APPDATA": str(self._roaming),
-            **dict.fromkeys(("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"), self.sink.url),
-            "NO_PROXY": "127.0.0.1,localhost",
+            **stage.way,
             "OPENAI_API_KEY": "sk-badweather",
             "ANTHROPIC_API_KEY": "sk-ant-badweather",
-            **addresses(server),
             "PYTHONUTF8": "1",
-            "NODE_USE_ENV_PROXY": "1",  # or Node would not care about the proxy
             "NODE_NO_WARNINGS": "1",
             "NO_COLOR": "1",
             **QUIET,

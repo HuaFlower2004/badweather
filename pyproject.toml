@@ -43,7 +43,7 @@ badweather = "badweather.pytest_plugin"
 badweather = "badweather.cli:main"
 
 [dependency-groups]
-dev = ["mypy>=1.18", "pytest>=8", "ruff>=0.14"]
+dev = ["mypy>=1.18", "pytest>=8", "ruff>=0.14", "trustme>=1.2"]
 
 [tool.hatch.build.targets.sdist]
 include = ["src", "tests", "README.md", "README.zh-CN.md", "CHANGELOG.md", "LICENSE"]

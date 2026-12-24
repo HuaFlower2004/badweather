@@ -113,15 +113,20 @@ class Server:
         assert task is not None
         self._connections.add(task)
         try:
-            while request := await read_request(reader):
-                if not await self._answer(request, reader, writer):
-                    break
+            if await self.welcome(reader, writer):
+                while request := await read_request(reader):
+                    if not await self._answer(request, reader, writer):
+                        break
         except asyncio.CancelledError:
             pass  # the server stops
         finally:
             self._connections.discard(task)
             with contextlib.suppress(ConnectionError):
                 writer.close()
+
+    async def welcome(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> bool:
+        """What comes before the first request of a connection. False turns the client away."""
+        return True
 
     async def _answer(
         self, request: Request, reader: asyncio.StreamReader, writer: asyncio.StreamWriter

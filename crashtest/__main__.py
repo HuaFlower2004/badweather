@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from badweather.process import PATIENCE
 from badweather.report import full
 from badweather.verdict import Level, Outcome
-from crashtest.cells import Bench, Cell, FailsInGoodWeather, Sink
+from crashtest.cells import Bench, Cell, FailsInGoodWeather
 from crashtest.clients import Client, load
 from crashtest.results import Results
 from crashtest.rows import ROWS, Row
@@ -40,26 +40,25 @@ def main() -> int:
         if options.newest or not client.installed:
             print("installing", client.id, flush=True)
             client.install(options.newest)
-    with Sink() as sink:
-        bench = Bench(sink, options.patience)
-        if options.calm:
-            for client in chosen:
-                for mode in client.modes:
-                    calm(bench, client, mode)
-        else:
-            cells = []
-            for client, row, cell in run(bench, plan(chosen, options, results), options):
-                cells.append(cell)
-                show(cell, client.version, options.bytes, brief=options.save or options.check)
-                if options.save:
-                    calm_run = bench.calm(client, row.mode)
-                    results.add(client, row, cell, calm_run, options.program == "fixed")
-            if options.check:
-                return check(cells, results)
-            if len(cells) > 1 and not options.save:
-                table(cells)
-        for knock in sorted(set(sink.knocks)):
-            print("refused:", knock)
+    bench = Bench(options.patience)
+    if options.calm:
+        for client in chosen:
+            for mode in client.modes:
+                calm(bench, client, mode)
+    else:
+        cells = []
+        for client, row, cell in run(bench, plan(chosen, options, results), options):
+            cells.append(cell)
+            show(cell, client.version, options.bytes, brief=options.save or options.check)
+            if options.save:
+                calm_run = bench.calm(client, row.mode)
+                results.add(client, row, cell, calm_run, options.program == "fixed")
+        if options.check:
+            return check(cells, results)
+        if len(cells) > 1 and not options.save:
+            table(cells)
+    for name in sorted(bench.refused):
+        print("refused:", name)
     return 0
 
 
