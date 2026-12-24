@@ -46,16 +46,16 @@ badweather = "badweather.cli:main"
 dev = ["mypy>=1.18", "pytest>=8", "ruff>=0.14", "trustme>=1.2"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "tests", "README.md", "README.zh-CN.md", "CHANGELOG.md", "LICENSE"]
+include = ["/src", "/tests", "/README.md", "/README.zh-CN.md", "/CHANGELOG.md", "/LICENSE"]
+exclude = ["/tests/test_stage.py", "/tests/test_table.py"]  # they need crashtest/
 
 # On PyPI there is no repository around the README: pictures and links need full addresses there.
 [tool.hatch.metadata.hooks.fancy-pypi-readme]
 content-type = "text/markdown"
 fragments = [{ path = "README.md" }]
 substitutions = [
-  { pattern = '(srcset|src)="(?!https?://)([^"]+)"', replacement = '\1="https://raw.githubusercontent.com/HuaFlower2004/badweather/main/\2"' },
-  { pattern = '!\[([^\]]*)\]\((?!https?://)([^)]+)\)', replacement = '![\1](https://raw.githubusercontent.com/HuaFlower2004/badweather/main/\2)' },
-  { pattern = '(?<!!)\[([^\]]*)\]\((?!https?://|#)([^)]+)\)', replacement = '[\1](https://github.com/HuaFlower2004/badweather/blob/main/\2)' },
+  { pattern = '(src="|srcset="|\]\()(?=docs/assets/)', replacement = '\1https://raw.githubusercontent.com/HuaFlower2004/badweather/main/' },
+  { pattern = '\]\((?!https?:|#)', replacement = '](https://github.com/HuaFlower2004/badweather/blob/main/' },
 ]
 
 [tool.pytest.ini_options]
