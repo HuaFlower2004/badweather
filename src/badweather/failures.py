@@ -47,7 +47,7 @@ class Failure:
     weather: Callable[[Turn], Reply | Steps]
     good: str  # what a good client does, and why
     sources: tuple[Source, ...]  # that it happens, and that this is the good reaction
-    names: str  # an error that matches this pattern says what went wrong
+    names: str  # an error that matches this pattern says what went wrong; by default none does
     fine: frozenset[Outcome]
     bad: frozenset[Outcome]
     needs: Callable[[Turn], bool]  # which answers it can happen to
@@ -73,7 +73,7 @@ def failure(
     *,
     good: str,
     sources: tuple[Source, ...],
-    names: str = "",
+    names: str = r"(?!)",
     fine: Iterable[Outcome] = USUALLY_FINE,
     bad: Iterable[Outcome] = USUALLY_BAD,
     needs: Callable[[Turn], bool] = lambda turn: True,

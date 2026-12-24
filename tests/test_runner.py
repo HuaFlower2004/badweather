@@ -10,7 +10,7 @@ import pytest
 
 from badweather.failures import CATALOGUE
 from badweather.runner import Runner, Unusable
-from badweather.verdict import Level, Outcome
+from badweather.verdict import Level, Outcome, Run, judge
 
 PROGRAM = Path(__file__).with_name("program.py")
 
@@ -63,6 +63,12 @@ def test_a_program_that_hangs_is_stopped():
 def test_an_unusual_stream_is_no_reason_to_fail():
     assert run("careful", "comments").verdict.outcome is Outcome.RIGHT
     assert run("careful", "line-separator").verdict.outcome is Outcome.RIGHT
+
+
+def test_an_error_about_a_legal_stream_is_not_clear():
+    calm, broken = Run(0, "Yes.", "", 1), Run(1, "", "IndexError: list index out of range", 1)
+    verdict = judge(calm, broken, CATALOGUE["extra-event"])
+    assert (verdict.outcome, verdict.level) == (Outcome.CONFUSING, Level.POOR)
 
 
 def test_the_plan_leaves_out_what_cannot_happen():
