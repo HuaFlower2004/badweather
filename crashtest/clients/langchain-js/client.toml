@@ -1,0 +1,5 @@
+title = "LangChain"
+language = "TypeScript"
+package = "langchain"
+docs = "https://docs.langchain.com/oss/javascript/langchain/quickstart"
+modes = ["plain", "stream", "agent", "agent-stream"]

@@ -1,0 +1,5 @@
+title = "Mastra"
+language = "TypeScript"
+package = "@mastra/core"
+docs = "https://mastra.ai/docs/agents/overview"
+modes = ["plain", "stream", "agent", "agent-stream"]
