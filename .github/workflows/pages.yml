@@ -1,0 +1,45 @@
+name: Table
+
+# Runs the crash test with the newest version of every library, and publishes the page.
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: uv sync
+      - run: uv run python -m crashtest --newest --save --jobs 4
+      - run: uv run python -m crashtest --program fixed --save --jobs 4
+      - run: uv run python -m crashtest.page site
+      - uses: actions/upload-artifact@v7
+        with:
+          name: results
+          path: crashtest/results.json
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5
