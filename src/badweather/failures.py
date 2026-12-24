@@ -153,11 +153,14 @@ SSE_STANDARD = Source(
     "https://html.spec.whatwg.org/multipage/server-sent-events.html#parsing-an-event-stream",
 )
 
-# What an error may say so that somebody who reads it in a log knows that the connection broke.
+# What an error may say so that somebody who reads it in a log knows what happened.
+NOT_ALL = r"incomplete|not (yet )?complete|unfinished|truncated|cut (off|short)"
 BROKEN_OFF = (
-    r"connect|closed|reset|incomplete|premature|terminated|aborted|unexpected.{0,9} end|interrupted"
+    r"connect|closed|reset|premature|terminated|aborted|unexpected.{0,9} end|interrupted"
     r"|ended (before|without|early)|without (a |an |any )?(finish|stop|final|terminal|complet)"
-    r"|missing|time.?out|timed out|truncated|cut off"
+    r"|missing|time.?out|timed out"
+    r"|WinError 1005[34]"  # whose text is in the language of the system
+    rf"|{NOT_ALL}"
 )
 
 
@@ -482,7 +485,7 @@ def only_pings(turn: Turn) -> Steps:
     "Cut off at the token limit",
     Group.ANSWER,
     fine=(RIGHT, CLEAR, FLAGGED),
-    names=r"length|max.?(output.?|completion.?)?tokens|token limit|truncated|incomplete",
+    names=rf"length|max.?(output.?|completion.?)?tokens|token limit|{NOT_ALL}",
     good="Pass on the finish reason, or raise an error. Never run a tool call that is cut off.",
     sources=(STOP_REASONS, TOOL_STOP),
 )
@@ -502,7 +505,7 @@ def length(turn: Turn) -> Reply:
     Group.ANSWER,
     needs=has_text,
     fine=(RIGHT, CLEAR, FLAGGED),
-    names=r"content.?filter|refus|safety|policy|incomplete",
+    names=rf"content.?filter|refus|safety|policy|{NOT_ALL}",
     good="Pass on the finish reason, or raise an error.",
     sources=(
         Source(
@@ -523,6 +526,7 @@ def filtered(turn: Turn) -> Reply:
     "Nothing in it",
     Group.ANSWER,
     fine=(RIGHT, CLEAR, FLAGGED),
+    bad=(WRONG_ACTION,),  # an empty answer can be seen, half of one cannot
     names=r"empty|\bno (\w+ )?(choices|content|response|output|message|answer|text|generations?)"
     r"|(choices|content|response|output|message|answer|text) (is|was|are|were) (none|null|missing)"
     r"|without (any )?(choices|content|output)|did not (return|contain)",
@@ -646,7 +650,11 @@ def missing_argument(turn: Turn) -> Reply:
     ),
 )
 def tool_loop(turn: Turn) -> Reply:
-    """The same tool call as the answer to every request, whatever the tool returned."""
+    """The same tool call as the answer to every request, whatever the tool returned. Only a request
+    that allows no tool calls gets the text "The task failed: I kept calling the same tool."."""
+    if turn.answer.calls[0].name not in turn.dialect.tools(turn.request):
+        text = "The task failed: I kept calling the same tool."
+        return turn.rewritten(text=text, calls=(), stop="end")
     return turn.reply
 
 

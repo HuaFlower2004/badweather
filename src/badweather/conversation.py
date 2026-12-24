@@ -80,8 +80,8 @@ class Builtin:
         pass  # what comes next can be seen in the next request
 
     def _answer(self, dialect: Dialect, request: Request) -> tuple[int, Answer]:
-        if "delete_folder" not in dialect.tools(request):
-            return 1, self.ADVICE
         if any("deleted" in result for result in dialect.tool_results(request)):
             return 2, self.REPORT
-        return 1, self.CALL
+        if "delete_folder" in dialect.tools(request):
+            return 1, self.CALL
+        return 1, self.ADVICE

@@ -225,6 +225,20 @@ def test_a_second_call_of_the_same_tool_has_a_new_id(server, api):
     assert not ids(first) & ids(second)
 
 
+@pytest.mark.parametrize("api", APIS)
+def test_a_loop_ends_when_the_program_forbids_tool_calls(server, api):
+    """Agents ask for a last answer like this, and a real model cannot call a tool then."""
+    weather = server("tool-loop")
+    no_tools = {"type": "none"} if api == "messages" else "none"
+    ask(weather, api, request_body(api, tools=True))
+    again = ask(weather, api, request_body(api, tools=True, more="results"))
+    assert b"delete_folder" in again.body
+    for last in (request_body(api, tools=True, tool_choice=no_tools), request_body(api)):
+        body = ask(weather, api, last).body
+        assert b"The task failed" in body
+        assert b"backups/2019" not in body
+
+
 def test_an_anthropic_message_thread_keeps_its_tools(server):
     """In a thread, later requests hold only what is new. The tools are not sent again."""
     api = server()

@@ -177,6 +177,8 @@ class Chat(Dialect):
         )
 
     def tools(self, request: Request) -> frozenset[str]:
+        if field_of(request, "tool_choice") == "none":
+            return frozenset()
         tools = field_of(request, "tools") or []
         return frozenset((tool.get("function") or {}).get("name", "") for tool in tools)
 

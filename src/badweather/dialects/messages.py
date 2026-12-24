@@ -136,6 +136,8 @@ class Messages(Dialect):
         return event.get("type") == "content_block_delta"
 
     def tools(self, request: Request) -> frozenset[str]:
+        if (field_of(request, "tool_choice") or {}).get("type") == "none":
+            return frozenset()
         thread = field_of(request, "thread") or {}
         if thread.get("type") == "continue":
             _, *tools = str(thread.get("previous_message_id")).split(".")

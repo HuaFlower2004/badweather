@@ -115,7 +115,10 @@ def full(run: Run, with_bytes: bool = True) -> Iterator[str]:
 
 def shortened(text: str, size: int) -> str:
     """Both ends of a long text: Python prints an error last, Node prints it first."""
-    return text if len(text) <= size else f"{text[: size // 2]}\n[…]\n{text[-size // 2 :]}"
+    if len(text) <= size:
+        return text
+    head, tail = text[: size // 2], text[-size // 2 :]
+    return "\n".join([head.rpartition("\n")[0] or head, "  […]", tail.partition("\n")[2] or tail])
 
 
 def _bytes(visit: Visit, start: float) -> Iterator[str]:

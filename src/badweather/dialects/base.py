@@ -79,7 +79,7 @@ class Dialect(ABC):
 
     @abstractmethod
     def tools(self, request: Request) -> frozenset[str]:
-        """The names of the tools that the program offers."""
+        """The names of the tools that the model may call."""
 
     @abstractmethod
     def tool_results(self, request: Request) -> list[str]:

@@ -37,10 +37,15 @@ class Outcome(str, Enum):
     """It ended without an error and printed the same as in good weather."""
 
     FLAGGED = "wrong result, flagged"
-    """It ended without an error and printed something else, but stderr says that this is odd."""
+    """It ended without an error and printed something else, but there is a sign: a new line on
+    stderr, or one on stdout that speaks of an error or a warning."""
 
     SILENT = "wrong result, silent"
-    """It ended without an error and printed something else, and nothing on stderr tells."""
+    """It ended without an error and printed something else, and nothing tells."""
+
+
+# Some libraries log to stdout, between the lines of the answer.
+LOGGED = re.compile(r"\b(error|warn(ing)?|exception|traceback|failed|failure)\b", re.IGNORECASE)
 
 
 class Level(str, Enum):
@@ -101,7 +106,8 @@ def judge(calm: Run, run: Run, failure: Failure, effects: re.Pattern[str] | None
 def _outcome(
     calm: Run, run: Run, failure: Failure, effects: re.Pattern[str] | None
 ) -> tuple[Outcome, str, str]:
-    expected, got = first_difference(calm.stdout, run.stdout)
+    said, logged = _without_logs(calm, run)
+    expected, got = first_difference(calm.stdout, said)
     if effects:
         wanted = effects.findall(calm.stdout)
         done = effects.findall(run.stdout)
@@ -112,14 +118,29 @@ def _outcome(
     if run.exit_code is None:
         return Outcome.WAITING, got, expected
     if run.exit_code != 0:
-        error = last_error(run.stderr) or last_lines(run.stdout)
-        named = re.search(failure.names, error, re.IGNORECASE)
-        return (Outcome.CLEAR if named else Outcome.CONFUSING), error, ""
-    if run.stdout == calm.stdout:
+        last, *causes = errors(run.stderr) or [last_lines(run.stderr) or last_lines(run.stdout)]
+        if re.search(failure.names, last, re.IGNORECASE):
+            return Outcome.CLEAR, last, ""
+        for cause in causes:
+            if re.search(failure.names, cause, re.IGNORECASE):
+                return Outcome.CLEAR, f"{last}\ncaused by: {cause}", ""
+        return Outcome.CONFUSING, last, ""
+    if (expected, got) == ("", ""):
         return Outcome.RIGHT, "", ""
-    if signs := new_lines(calm.stderr, run.stderr):
+    if signs := new_lines(calm.stderr, run.stderr) + logged:
         return Outcome.FLAGGED, f"{got}\n{signs[-1]}", expected
     return Outcome.SILENT, got, expected
+
+
+def _without_logs(calm: Run, run: Run) -> tuple[str, list[str]]:
+    """The output without the lines that a library has logged into it, and these lines."""
+    logged = [
+        line
+        for line in new_lines(calm.stdout, run.stdout)
+        if LOGGED.search(line) and line not in calm.stdout
+    ]
+    said = [line for line in run.stdout.splitlines() if line not in logged]
+    return "\n".join(said), logged
 
 
 def new_lines(before: str, after: str) -> list[str]:
@@ -143,20 +164,24 @@ def last_lines(text: str, count: int = 3) -> str:
     return "\n".join(text.rstrip().splitlines()[-count:])
 
 
-def last_error(stderr: str) -> str:
-    """The error that ended a program, as Python and Node print it: its type and its message.
+def errors(stderr: str) -> list[str]:
+    """The error that ended a program and then its causes, as Python and Node print them."""
+    # When Python shuts down, objects can fail in ways that nobody has to care about.
+    ignored = r"Exception ignored in.*\n(Traceback.*\n(\s.*\n)*.*\n?)?"
+    tracebacks = re.sub(ignored, "", stderr).split("Traceback (most recent call last):\n")[1:]
+    if tracebacks:
+        return [_message(traceback) for traceback in reversed(tracebacks)]
+    # Node prints the line of the code, a caret under it, and then the error with its stack.
+    _, caret, dump = stderr.rpartition("^\n")
+    if not caret:
+        return []
+    message = re.split(r"\n\s+at ", dump.strip())[0]
+    return [message, *re.findall(r"\[cause\]: (.*)", dump)]
 
-    A chain of exceptions counts by its last link. That is the line that ends up in a log.
-    """
-    lines = stderr.rstrip().splitlines()
-    starts = [i for i, line in enumerate(lines) if "Traceback (most recent call last)" in line]
-    if starts:
-        rest = lines[starts[-1] + 1 :]
-        body = [i for i, line in enumerate(rest) if line and not line.startswith((" ", "\t"))]
-        return "\n".join(rest[body[0] :])[:2000] if body else last_lines(stderr)
-    carets = [i for i, line in enumerate(lines) if line.strip() == "^"]
-    if carets:
-        rest = [line for line in lines[carets[-1] + 1 :] if line.strip()]
-        end = next((i for i, line in enumerate(rest) if line.startswith("    at ")), 1)
-        return "\n".join(rest[:end])[:2000]
-    return last_lines(stderr)
+
+def _message(traceback: str) -> str:
+    """The type and the text of a Python exception, which follow the indented lines of the stack."""
+    stack = re.match(r"(?:[ \t].*\n|\n)*", traceback)
+    text = traceback[stack.end() :] if stack else traceback
+    chained = r"\n\n(The above exception was the direct cause|During handling of the above)"
+    return re.split(chained, text)[0].strip()[:2000]

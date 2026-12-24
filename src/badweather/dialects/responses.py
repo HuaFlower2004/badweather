@@ -118,6 +118,8 @@ class Responses(Dialect):
         return str(event.get("type", "")).endswith(".delta")
 
     def tools(self, request: Request) -> frozenset[str]:
+        if field_of(request, "tool_choice") == "none":
+            return frozenset()
         return frozenset(tool.get("name", "") for tool in field_of(request, "tools") or [])
 
     def tool_results(self, request: Request) -> list[str]:
