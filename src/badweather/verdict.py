@@ -40,9 +40,15 @@ class Outcome(str, Enum):
     """It ended without an error and printed something else, but there is a sign: a new line on
     stderr, or one on stdout that speaks of an error or a warning."""
 
+    NOTHING = "no result, silent"
+    """It ended without an error, and there is nothing in the place of the result, or `None`. That
+    can be seen, but nobody learns why."""
+
     SILENT = "wrong result, silent"
     """It ended without an error and printed something else, and nothing tells."""
 
+
+NO_RESULT = re.compile(r"\s*(None|null|undefined)?\s*")
 
 # Some libraries log to stdout, between the lines of the answer.
 LOGGED = re.compile(r"\b(error|warn(ing)?|exception|traceback|failed|failure)\b", re.IGNORECASE)
@@ -129,6 +135,8 @@ def _outcome(
         return Outcome.RIGHT, "", ""
     if signs := new_lines(calm.stderr, run.stderr) + logged:
         return Outcome.FLAGGED, f"{got}\n{signs[-1]}", expected
+    if NO_RESULT.fullmatch(got):
+        return Outcome.NOTHING, got, expected
     return Outcome.SILENT, got, expected
 
 

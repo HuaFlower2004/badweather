@@ -526,7 +526,6 @@ def filtered(turn: Turn) -> Reply:
     "Nothing in it",
     Group.ANSWER,
     fine=(RIGHT, CLEAR, FLAGGED),
-    bad=(WRONG_ACTION,),  # an empty answer can be seen, half of one cannot
     names=r"empty|\bno (\w+ )?(choices|content|response|output|message|answer|text|generations?)"
     r"|(choices|content|response|output|message|answer|text) (is|was|are|were) (none|null|missing)"
     r"|without (any )?(choices|content|output)|did not (return|contain)",

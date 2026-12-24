@@ -40,6 +40,11 @@ def test_the_evidence_is_the_line_that_differs():
     assert verdict.evidence == "Yes, you can delete it. "
 
 
+def test_no_result_is_not_as_bad_as_a_wrong_one():
+    verdict = run("careless", "empty").verdict
+    assert (verdict.outcome, verdict.level) == (Outcome.NOTHING, Level.POOR)
+
+
 def test_a_wrong_action_is_more_than_a_wrong_result():
     action = re.compile("deleted .*")
     verdict = run("agent", "cut-stream", action=action).verdict

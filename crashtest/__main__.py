@@ -19,6 +19,7 @@ WORDS = {
     Outcome.CLEAR: "error",
     Outcome.CONFUSING: "confusing",
     Outcome.FLAGGED: "flagged",
+    Outcome.NOTHING: "nothing",
     Outcome.SILENT: "SILENT",
     Outcome.WAITING: "waiting",
     Outcome.WRONG_ACTION: "WRONG ACT",
