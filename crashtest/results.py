@@ -46,7 +46,7 @@ class Results:
                 "stdout": calm.stdout,
                 "stderr": calm.stderr,
             }
-            record = {**_record(cell), "date": _today()}
+            record = {**_record(cell), "version": client.version, "date": _today()}
             row_of_cells = self.data["cells"].setdefault(client.id, {})
             if fixed:
                 row_of_cells[row.id]["fixed"] = record

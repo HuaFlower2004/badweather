@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from badweather.failures import CATALOGUE, Failure
+from badweather.failures import CATALOGUE, Failure, Group
 
 
 @dataclass(frozen=True)
@@ -12,12 +12,20 @@ class Row:
     id: str
     mode: str
     failure_id: str = ""  # if it is not the id of the row
-    title: str = ""  # if it is not the title of the failure
+    title: str = ""  # if it is not that of the failure
     at: int = 1
 
     @property
     def failure(self) -> Failure:
         return CATALOGUE[self.failure_id or self.id]
+
+    @property
+    def name(self) -> str:
+        return self.title or self.failure.title
+
+    @property
+    def group(self) -> Group:
+        return Group.TOOLS if self.mode.startswith("agent") else self.failure.group
 
 
 ROWS = (
