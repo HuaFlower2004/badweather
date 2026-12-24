@@ -13,6 +13,8 @@ from enum import Enum
 from itertools import zip_longest
 from typing import TYPE_CHECKING
 
+from badweather.dialects import dialect_of
+
 if TYPE_CHECKING:
     from badweather.failures import Failure
     from badweather.server import Visit
@@ -89,10 +91,11 @@ class Run:
         return len(self.visits)
 
     @property
-    def requests_in_trouble(self) -> int:
-        """The number of requests from the first one that the failure hit."""
-        hits = [position for position, visit in enumerate(self.visits) if visit.spoiled]
-        return len(self.visits) - hits[0] if hits else 0
+    def attempts(self) -> int:
+        """How often the program asked the model, from the first time that the failure hit it."""
+        asked = [visit for visit in self.visits if dialect_of(visit.request.path)]
+        hits = [position for position, visit in enumerate(asked) if visit.spoiled]
+        return len(asked) - hits[0] if hits else 0
 
 
 @dataclass(frozen=True)
@@ -115,8 +118,8 @@ def judge(calm: Run, run: Run, failure: Failure, effects: re.Pattern[str] | None
     outcome, evidence, expected = _outcome(calm, run, failure, effects)
     level = level_of(outcome, failure.fine, failure.bad)
     remark = ""
-    if failure.max_requests is not None and run.requests_in_trouble > failure.max_requests:
-        remark = f"{run.requests_in_trouble} requests, where {failure.max_requests} would do"
+    if failure.max_requests is not None and run.attempts > failure.max_requests:
+        remark = f"{run.attempts} requests, where {failure.max_requests} would do"
         level = Level.POOR if level is Level.FINE else level
     return Verdict(outcome, level, evidence, expected, remark)
 

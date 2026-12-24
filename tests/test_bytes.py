@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import urllib.request
 
 import pytest
 import sse
@@ -11,6 +12,7 @@ from conftest import PATHS, ask, request_body
 
 from badweather import wire
 from badweather.failures import CATALOGUE, Group
+from badweather.verdict import Run
 
 CALM = "Yes, you can delete it. But copy Zoë's photos first."
 HALF = "Yes, you can delete it. "
@@ -206,6 +208,16 @@ def test_errors_have_a_message_where_the_api_puts_it(server, api, failure, statu
 def test_overloaded_is_503_at_openai_and_529_at_anthropic(server):
     assert ask(server("overloaded"), "chat").status == 503
     assert ask(server("overloaded"), "messages").status == 529
+
+
+@pytest.mark.parametrize("path", ["/v1/responses/input_tokens", "/v1/messages/count_tokens"])
+def test_a_token_count_is_answered_even_if_the_model_is_down(server, path):
+    weather = server("down")
+    with urllib.request.urlopen(f"{weather.anthropic_url}{path}", data=b"{}") as response:
+        assert json.load(response)["input_tokens"] == 20
+    ask(weather, "responses")
+    run = Run(0, "", "", 0, weather.visits)
+    assert (run.requests, run.attempts) == (2, 1), "only a question is an attempt"
 
 
 def test_every_failure_is_explained():

@@ -46,6 +46,22 @@ class Turn:
             yield Send(chunk(event))
 
 
+# Some programs count the tokens of every question before they ask it.
+COUNTS = {
+    "/responses/input_tokens": {"object": "response.input_tokens", "input_tokens": 20},
+    "/messages/count_tokens": {"input_tokens": 20},
+}
+
+
+def no_question(request: Request) -> Reply:
+    """The reply to a request that asks for something else than an answer of the model."""
+    path = request.path.partition("?")[0]
+    for end, count in COUNTS.items():
+        if path.endswith(end):
+            return document(count)
+    return document({"error": {"message": f"badweather knows no {path}"}}, 404)
+
+
 class Conversation(Protocol):
     def turn(self, request: Request) -> Turn | Reply:
         """The good answer to a request, or a plain reply if it is not a question to the model."""
@@ -72,7 +88,7 @@ class Builtin:
     def turn(self, request: Request) -> Turn | Reply:
         dialect = dialect_of(request.path)
         if dialect is None:
-            return document({"error": {"message": f"badweather has no {request.path}"}}, 404)
+            return no_question(request)
         number, answer = self._answer(dialect, request)
         return Turn(number, dialect, request, dialect.reply(answer, request))
 

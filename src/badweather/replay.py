@@ -6,9 +6,8 @@ import threading
 from collections.abc import Sequence
 from typing import Any
 
-from badweather.conversation import Turn
+from badweather.conversation import Turn, no_question
 from badweather.dialects import Answer
-from badweather.dialects.base import document
 from badweather.recording import BadRecording, Exchange
 from badweather.wire import Reply, Request
 
@@ -38,7 +37,7 @@ class Replay:
         with self._lock:
             position = self._find(path, body)
         if position is None:
-            return self._other(path, body)
+            return self._other(path, body) or no_question(request)
         exchange = self.answers[position]
         assert exchange.dialect is not None
         return Turn(position + 1, exchange.dialect, request, exchange.reply)
@@ -80,13 +79,11 @@ class Replay:
         assert exchange.dialect is not None
         return exchange.dialect.read(exchange.reply)
 
-    def _other(self, path: str, body: Any) -> Reply:
+    def _other(self, path: str, body: Any) -> Reply | None:
         """Embeddings, lists of models and the like, which are never spoiled."""
         same_path = [e for e in self._others if e.path == path]
         found = [e for e in same_path if e.request == body] or same_path
-        if found:
-            return found[0].reply
-        return document({"error": {"message": f"{path} is not in the recording"}}, 404)
+        return found[0].reply if found else None
 
 
 def _api(exchange: Exchange) -> str:
