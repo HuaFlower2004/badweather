@@ -33,7 +33,8 @@ def build(folder: Path) -> Path:
         f"{len(the_table.measured)} real runs with default settings. Each cell is one run of a "
         "small program, written the way the library's own quick start does it, against a local API "
         f'that fails on purpose. The server and all of this is <a href="{REPOSITORY}">'
-        "badweather</a>. Click a cell to see what was sent, what came out, and what helps."
+        "badweather</a>. Click a cell to see what was sent, what came out, and what helps. "
+        f"Measured on {_dates(the_table)} with the versions that stand under the names."
     )
     page = Template((PARTS / "index.html").read_text("utf-8")).substitute(
         description=f"{the_table.libraries} LLM SDKs and agent frameworks, "
@@ -47,7 +48,7 @@ def build(folder: Path) -> Path:
         ),
         table=_table(the_table),
         rules=_rules(),
-        footer=_footer(the_table, results.data["platform"]),
+        footer=_footer(results.data["platform"]),
         # A closing tag inside the data would end the script.
         data=json.dumps(_data(the_table, results), ensure_ascii=False).replace("</", "<\\/"),
     )
@@ -134,11 +135,14 @@ def _rules() -> str:
     return "\n".join(lines)
 
 
-def _footer(the_table: Table, platform: str) -> str:
+def _dates(the_table: Table) -> str:
     dates = sorted({cell["date"] for cell in the_table.measured})
-    when = dates[0] if len(dates) == 1 else f"{dates[0]} to {dates[-1]}"
+    return dates[0] if len(dates) == 1 else f"{dates[0]} to {dates[-1]}"
+
+
+def _footer(platform: str) -> str:
     return (
-        f"Measured on {platform}, {when}. The program of each cell, the rules and the server are "
+        f"Measured on {platform}. The program of each cell, the rules and the server are "
         f'in <a href="{REPOSITORY}/tree/main/crashtest">the repository</a>, and one command '
         "repeats a cell. If a cell is unfair to a library, please open an issue."
     )

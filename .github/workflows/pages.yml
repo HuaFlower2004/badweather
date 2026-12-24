@@ -1,8 +1,11 @@
 name: Table
 
-# Runs the crash test with the newest version of every library, and publishes the page.
+# Publishes the page. After a push it shows the results in the repository. Once a week the crash
+# test runs with the newest version of every library, and the page shows what came out.
 
 on:
+  push:
+    branches: [main]
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:
@@ -16,7 +19,7 @@ concurrency:
   group: pages
 
 jobs:
-  measure:
+  page:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     environment:
@@ -27,17 +30,22 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.13"
+      - run: uv sync
       - uses: actions/setup-node@v7
+        if: github.event_name != 'push'
         with:
           node-version: 24
-      - run: uv sync
-      - run: uv run python -m crashtest --newest --save --jobs 4
-      - run: uv run python -m crashtest --program fixed --save --jobs 4
-      - run: uv run python -m crashtest.page site
+      - name: Measure the newest versions
+        if: github.event_name != 'push'
+        run: |
+          uv run python -m crashtest --newest --save --jobs 4
+          uv run python -m crashtest --program fixed --save --jobs 4
       - uses: actions/upload-artifact@v7
+        if: github.event_name != 'push'
         with:
           name: results
           path: crashtest/results.json
+      - run: uv run python -m crashtest.page site
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
