@@ -46,12 +46,13 @@ nobody knows.
 uvx badweather run -- python my_agent.py
 ```
 
+badweather is not on PyPI yet. Until it is, write `uvx --from git+https://github.com/HuaFlower2004/badweather badweather`
+instead of `uvx badweather`, or install it with `pip install git+https://github.com/HuaFlower2004/badweather`. It needs
+Python 3.10 or newer and has no dependencies.
+
 badweather runs your program in good weather first, and then once for each failure at each answer. There is no model, no
 key and no network involved. The program needs no change if it takes the address of the API from `OPENAI_BASE_URL` or
 `ANTHROPIC_BASE_URL`, as the official SDKs do and all the libraries in the table.
-
-To install from source: `pip install git+https://github.com/HuaFlower2004/badweather`. Python 3.10 or newer, no
-dependencies.
 
 Here it runs [an agent of 60 lines](examples/agent.py) that uses nothing but the `openai` package:
 

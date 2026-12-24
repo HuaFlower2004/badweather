@@ -29,9 +29,9 @@
 uvx badweather run -- python my_agent.py
 ```
 
-它先在一切正常的时候运行你的程序，记下正确的输出，再让每种故障在每个回答上各发生一次。不需要模型，不需要 key，也不联网。只要程序从 `OPENAI_BASE_URL` 或 `ANTHROPIC_BASE_URL` 读取 API 地址，就不用改代码。官方 SDK 是这样，表里的库也都是这样。
+badweather 还没有上 PyPI。在那之前，把 `uvx badweather` 换成 `uvx --from git+https://github.com/HuaFlower2004/badweather badweather`，或者用 `pip install git+https://github.com/HuaFlower2004/badweather` 安装。需要 Python 3.10 以上，没有依赖。
 
-从源码安装：`pip install git+https://github.com/HuaFlower2004/badweather`。需要 Python 3.10 以上，没有依赖。
+它先在一切正常的时候运行你的程序，记下正确的输出，再让每种故障在每个回答上各发生一次。不需要模型，不需要 key，也不联网。只要程序从 `OPENAI_BASE_URL` 或 `ANTHROPIC_BASE_URL` 读取 API 地址，就不用改代码。官方 SDK 是这样，表里的库也都是这样。
 
 下面用它跑了[一个 60 行的 agent](examples/agent.py)，里面只用了 `openai` 这个包：
 
