@@ -29,6 +29,7 @@ ROWS = (
     Row("too-long", "plain"),
     Row("reset", "plain"),
     Row("html-page", "plain"),
+    Row("html-page-stream", "stream", "html-page", "The same, when a stream was asked for"),
     Row("error-in-stream", "stream"),
     Row("cut-stream", "stream"),
     Row("reset-stream", "stream"),

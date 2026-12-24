@@ -9,6 +9,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
+from badweather.report import shortened
 from badweather.server import Visit
 from badweather.wire import HangUp, Send, Wait
 from crashtest.cells import Cell
@@ -86,16 +87,11 @@ def _visit(visit: Visit, start: float) -> dict[str, Any]:
     return {
         "at": round(visit.at - start, 1),
         "path": visit.request.path,
-        "answer": visit.turn,
+        "answer": visit.turn and visit.turn.number,
         "spoiled": visit.spoiled,
         "status": int(head[9:12]) if head else None,
         "end": visit.end,
     }
-
-
-def shortened(text: str, size: int) -> str:
-    """Both ends of a long text: Python prints an error last, Node prints it first."""
-    return text if len(text) <= size else f"{text[: size // 2]}\n[…]\n{text[-size // 2 :]}"
 
 
 def _transcript(visit: Visit) -> list[str]:

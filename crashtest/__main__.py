@@ -7,11 +7,11 @@ import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from badweather.process import PATIENCE
+from badweather.report import full
 from badweather.verdict import Outcome
-from badweather.wire import HangUp, Send, Wait
 from crashtest.cells import Bench, Cell, Sink
 from crashtest.clients import Client, load
-from crashtest.results import Results, shortened
+from crashtest.results import Results
 from crashtest.rows import ROWS
 
 WORDS = {
@@ -86,7 +86,8 @@ def calm(bench: Bench, client: Client, mode: str) -> None:
             print(f"  {name} | {line}")
     for visit in run.visits:
         how = "stream" if (visit.request.json or {}).get("stream") else "document"
-        print(f"  {visit.at:5.2f} s  {visit.request.path}  answer {visit.turn}  {how}  {visit.end}")
+        number = visit.turn.number if visit.turn else "none"
+        print(f"  {visit.at:5.2f} s  {visit.request.path}  answer {number}  {how}  {visit.end}")
 
 
 def table(cells: list[Cell]) -> None:
@@ -106,22 +107,7 @@ def show(cell: Cell, version: str, with_bytes: bool, brief: bool) -> None:
     print(f"  {run.seconds:.1f} s, exit code {run.exit_code}")
     if verdict and (verdict.evidence or verdict.remark):
         print(f"  {verdict.remark or verdict.evidence.splitlines()[0]}")
-    for name, text in (("stdout", run.stdout), ("stderr", shortened(run.stderr, 1000))):
-        for line in text.splitlines():
-            print(f"  {name} | {line}")
-    start = run.visits[0].at if run.visits else 0
-    for visit in run.visits[:12]:
-        print(
-            f"  {visit.at - start:5.2f} s  {visit.request.path}  answer {visit.turn}  {visit.end}"
-        )
-        for at, step in visit.sent if with_bytes and visit.spoiled else ():
-            if isinstance(step, Send):
-                sent = step.data.decode("utf-8", "backslashreplace")
-            elif isinstance(step, Wait):
-                sent = f"nothing for {step.seconds:g} s"
-            elif isinstance(step, HangUp):
-                sent = "RST" if step.reset else "FIN"
-            print(f"    {at - start:5.2f} s  {sent!r}")
+    print("\n".join(full(run, with_bytes)))
 
 
 if __name__ == "__main__":

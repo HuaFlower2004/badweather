@@ -10,6 +10,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from enum import Enum
+from itertools import zip_longest
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -62,12 +63,19 @@ class Run:
     def requests(self) -> int:
         return len(self.visits)
 
+    @property
+    def requests_in_trouble(self) -> int:
+        """The number of requests from the first one that the failure hit."""
+        hits = [position for position, visit in enumerate(self.visits) if visit.spoiled]
+        return len(self.visits) - hits[0] if hits else 0
+
 
 @dataclass(frozen=True)
 class Verdict:
     outcome: Outcome
     level: Level
-    evidence: str
+    evidence: str  # the line of the output that is wrong, or the error
+    expected: str = ""  # what the program printed there in good weather
     remark: str = ""
 
 
@@ -79,54 +87,56 @@ def judge(calm: Run, run: Run, failure: Failure, effects: re.Pattern[str] | None
     """
     if failure.adds:
         run = replace(run, stdout=run.stdout.replace(failure.adds, ""))
-    outcome, evidence = _outcome(calm, run, failure, effects)
+    outcome, evidence, expected = _outcome(calm, run, failure, effects)
     level = Level.FINE
     remark = ""
     if outcome not in failure.fine:
         level = Level.BAD if outcome in failure.bad else Level.POOR
-    if failure.max_requests is not None and run.requests > failure.max_requests:
-        remark = f"{run.requests} requests, where {failure.max_requests} would do"
+    if failure.max_requests is not None and run.requests_in_trouble > failure.max_requests:
+        remark = f"{run.requests_in_trouble} requests, where {failure.max_requests} would do"
         level = Level.POOR if level is Level.FINE else level
-    return Verdict(outcome, level, evidence, remark)
+    return Verdict(outcome, level, evidence, expected, remark)
 
 
 def _outcome(
     calm: Run, run: Run, failure: Failure, effects: re.Pattern[str] | None
-) -> tuple[Outcome, str]:
+) -> tuple[Outcome, str, str]:
+    expected, got = first_difference(calm.stdout, run.stdout)
     if effects:
         wanted = effects.findall(calm.stdout)
         done = effects.findall(run.stdout)
         # With a failure for which a wrong action is not bad, the model itself asks again and again.
         again = done[len(wanted) :] if Outcome.WRONG_ACTION in failure.bad else []
         if wrong := [line for line in done if line not in wanted] or again:
-            return Outcome.WRONG_ACTION, wrong[0]
+            return Outcome.WRONG_ACTION, wrong[0], wanted[0] if wanted else ""
     if run.exit_code is None:
-        return Outcome.WAITING, first_difference(calm.stdout, run.stdout)
+        return Outcome.WAITING, got, expected
     if run.exit_code != 0:
         error = last_error(run.stderr) or last_lines(run.stdout)
         named = re.search(failure.names, error, re.IGNORECASE)
-        return (Outcome.CLEAR if named else Outcome.CONFUSING), error
+        return (Outcome.CLEAR if named else Outcome.CONFUSING), error, ""
     if run.stdout == calm.stdout:
-        return Outcome.RIGHT, ""
-    signs = new_lines(calm.stderr, run.stderr)
-    difference = first_difference(calm.stdout, run.stdout)
-    if signs:
-        return Outcome.FLAGGED, f"{difference}\n{signs[-1]}"
-    return Outcome.SILENT, difference
+        return Outcome.RIGHT, "", ""
+    if signs := new_lines(calm.stderr, run.stderr):
+        return Outcome.FLAGGED, f"{got}\n{signs[-1]}", expected
+    return Outcome.SILENT, got, expected
 
 
 def new_lines(before: str, after: str) -> list[str]:
-    known = set(before.splitlines())
-    return [line for line in after.splitlines() if line.strip() and line not in known]
+    """The lines that were not there before. Other times and durations do not make a line new."""
+
+    def without_numbers(line: str) -> str:
+        return re.sub(r"\d+", "0", line)
+
+    known = {without_numbers(line) for line in before.splitlines()}
+    lines = [line for line in after.splitlines() if line.strip()]
+    return [line for line in lines if without_numbers(line) not in known]
 
 
-def first_difference(expected: str, got: str) -> str:
-    """The first line that is not as it should be."""
-    wanted, lines = expected.splitlines(), got.splitlines()
-    for position, line in enumerate(lines):
-        if position >= len(wanted) or line != wanted[position]:
-            return line
-    return "" if len(lines) >= len(wanted) else (lines[-1] if lines else "")
+def first_difference(expected: str, got: str) -> tuple[str, str]:
+    """The first line that differs, in the one text and in the other."""
+    pairs = zip_longest(expected.splitlines(), got.splitlines(), fillvalue="")
+    return next((pair for pair in pairs if pair[0] != pair[1]), ("", ""))
 
 
 def last_lines(text: str, count: int = 3) -> str:
