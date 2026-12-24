@@ -13,6 +13,9 @@ authors = [{ name = "HuaFlower2004" }]
 requires-python = ">=3.10"
 dependencies = []
 
+[project.entry-points.pytest11]
+badweather = "badweather.pytest_plugin"
+
 [project.scripts]
 badweather = "badweather.cli:main"
 
