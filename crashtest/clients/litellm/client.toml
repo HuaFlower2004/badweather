@@ -3,3 +3,10 @@ language = "Python"
 package = "litellm"
 docs = "https://docs.litellm.ai/docs/"
 modes = ["plain", "stream"]
+# LiteLLM counts tokens after a stream, and downloads the tables for it when it first does so.
+prepare = '''
+import litellm.litellm_core_utils.default_encoding
+import tiktoken
+tiktoken.get_encoding("cl100k_base")
+tiktoken.get_encoding("o200k_base")
+'''

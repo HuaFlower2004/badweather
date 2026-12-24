@@ -26,6 +26,7 @@ class Client:
     docs: str
     modes: tuple[str, ...]
     note: str = ""
+    prepare: str = ""  # code to run once after the installation, while there is a network
 
     @property
     def folder(self) -> Path:
@@ -80,6 +81,8 @@ class Client:
         _call(uv, "venv", "--quiet", "--clear", "--python", PYTHON, str(self._environment))
         target = ["--python", str(self._python), "-r", "requirements.txt"]
         _call(uv, "pip", "install", "--quiet", "--compile-bytecode", *target, cwd=self.folder)
+        if self.prepare:
+            _call(str(self._python), "-c", self.prepare)
 
 
 def _which(program: str) -> str:
