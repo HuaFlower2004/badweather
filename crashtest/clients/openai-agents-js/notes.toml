@@ -1,0 +1,10 @@
+[[note]]
+rows = ["rate-limit-long"]
+outcomes = ["clear error"]
+why = "A `Retry-After` of ten minutes is longer than the `openai` package is willing to wait, so it uses its own short pauses and asks twice more."
+docs = "https://developers.openai.com/api/docs/guides/rate-limits#retrying-with-exponential-backoff"
+
+[[note]]
+rows = ["cut-stream", "cut-tool-call"]
+outcomes = ["clear error"]
+why = "The SDK counts an answer only if `response.completed` came."

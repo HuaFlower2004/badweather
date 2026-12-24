@@ -13,3 +13,8 @@ why = "The tool runner goes on for as long as the model calls tools. `max_iterat
 code = "https://github.com/anthropics/anthropic-sdk-typescript/blob/sdk-v1.25.0/src/lib/tools/BetaToolRunner.ts#L203"
 docs = "https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner"
 fix = "`max_iterations: 10`"
+
+[[note]]
+rows = ["html-page"]
+outcomes = ["confusing error"]
+why = "The SDK returns the page as a string. The error comes later, from the program that uses it."

@@ -1,5 +1,5 @@
 [[note]]
-rows = ["error-in-stream", "cut-stream", "html-page-stream"]
+rows = ["error-in-stream", "cut-stream", "html-page-stream", "cut-tool-call"]
 outcomes = ["wrong result, silent", "no result, silent"]
 why = "The code that reads the stream has no branch for the `error` event, and does not notice that `response.completed` never came. The run ends as completed."
 code = "https://github.com/agno-agi/agno/blob/v3.3.6/libs/agno/agno/models/openai/responses.py#L1566"
@@ -13,7 +13,7 @@ code = "https://github.com/agno-agi/agno/blob/v3.3.6/libs/agno/agno/models/base.
 fix = "Count the calls in the tool, and raise `StopAgentRun`."
 
 [[note]]
-rows = ["rate-limit-long", "down", "bad-key", "too-long", "html-page"]
+rows = ["rate-limit-long", "down", "bad-key", "too-long", "html-page", "outage-after-tool"]
 outcomes = ["wrong result, flagged"]
 why = "Agno raises no exception. `run()` returns with the status `ERROR`, and `content` holds the text of the error, in the place of the answer."
 fix = "Look at `response.status` before you use `response.content`."

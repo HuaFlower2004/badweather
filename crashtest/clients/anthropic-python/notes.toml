@@ -1,6 +1,6 @@
 [[note]]
-rows = ["cut-stream", "html-page-stream"]
-outcomes = ["wrong result, silent", "no result, silent"]
+rows = ["cut-stream"]
+outcomes = ["wrong result, silent"]
 why = "`text_stream` ends when the body ends. What tells the difference is the `stop_reason` of the message, which is `None` then."
 issue = "https://github.com/anthropics/anthropic-sdk-python/pull/2180"
 fix = "After the loop, raise an error if `stop_reason` is `None`."
@@ -19,3 +19,13 @@ why = "The tool runner goes on for as long as the model calls tools. `max_iterat
 code = "https://github.com/anthropics/anthropic-sdk-python/blob/v2.25.0/src/anthropic/lib/tools/_beta_runner.py#L582"
 docs = "https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner"
 fix = "`max_iterations=10`"
+
+[[note]]
+rows = ["html-page"]
+outcomes = ["confusing error"]
+why = "The SDK returns the page as a string. The error comes later, from the program that uses it."
+
+[[note]]
+rows = ["html-page-stream"]
+outcomes = ["confusing error"]
+why = "The page has no events, so there is no message. An assertion in the SDK notices, and has no text."

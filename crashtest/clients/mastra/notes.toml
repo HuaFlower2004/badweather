@@ -10,3 +10,9 @@ fix = "`errorProcessors: []` for this call, and then look at `stream.error`."
 rows = ["cut-stream", "cut-tool-call"]
 outcomes = ["wrong result, flagged"]
 why = "The finish reason says `interrupted`."
+
+[[note]]
+rows = ["rate-limit-long"]
+outcomes = ["still waiting"]
+why = "Mastra waits for at most 30 seconds, whatever `Retry-After` says, and then asks again."
+docs = "https://mastra.ai/reference/processors/stream-error-retry-processor"

@@ -26,3 +26,8 @@ rows = ["error-in-stream", "reset-stream"]
 outcomes = ["wrong result, flagged"]
 why = "CrewAI starts the task over after the error. The text of the first attempt was already streamed, so the beginning comes twice."
 fix = "`Agent(max_retry_limit=0)`"
+
+[[note]]
+rows = ["html-page"]
+outcomes = ["confusing error"]
+why = "The `openai` package returns the page as a string, and the error comes from the first use of it."

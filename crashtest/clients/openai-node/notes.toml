@@ -7,11 +7,6 @@ docs = "https://developers.openai.com/api/docs/guides/streaming-responses"
 fix = "Remember the type of the last event, and throw an error if it is not `response.completed`."
 
 [[note]]
-rows = ["error-in-stream"]
-outcomes = ["wrong result, flagged"]
-why = "The `error` event is handed to the program like any other event. It does not throw."
-
-[[note]]
 rows = ["rate-limit-long"]
 outcomes = ["clear error"]
 why = "A `Retry-After` of ten minutes is longer than the SDK is willing to wait, so it uses its own short pauses and asks twice more."

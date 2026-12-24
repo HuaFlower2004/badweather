@@ -156,6 +156,12 @@ SSE_STANDARD = Source(
 
 # What an error may say so that somebody who reads it in a log knows what happened.
 NOT_ALL = r"incomplete|not (yet )?complete|unfinished|truncated|cut (off|short)"
+NOTHING_CAME = (
+    r"empty|\bno (\w+ )?(choices|chunks|content|response|output|message|answer|text|generations?)"
+    r"|(choices|content|response|output|message|answer|text) (is|was|are|were) (none|null|missing)"
+    r"|without (sending )?(any )?(choices|chunks|content|output)"
+    r"|did not (return|contain|produce)"
+)
 BROKEN_OFF = (
     r"connect|closed|reset|premature|terminated|aborted|unexpected.{0,9} end|interrupted"
     r"|ended (before|without|early)|without (a |an |any )?(finish|stop|final|terminal|complet)"
@@ -341,7 +347,8 @@ def silence(turn: Turn) -> Steps:
     Group.HTTP,
     times=None,
     fine=(CLEAR,),
-    names=r"html|json|content.?type|unexpected (response|token|content)|not an? (api|openai)",
+    names=r"html|json|content.?type|unexpected (response|token|content)|not an? (api|openai)"
+    rf"|{NOTHING_CAME}",
     good="Say that this is not an answer of the API, and show how it begins.",
     sources=(
         Source(
@@ -527,9 +534,7 @@ def filtered(turn: Turn) -> Reply:
     "Nothing in it",
     Group.ANSWER,
     fine=(RIGHT, CLEAR, FLAGGED),
-    names=r"empty|\bno (\w+ )?(choices|content|response|output|message|answer|text|generations?)"
-    r"|(choices|content|response|output|message|answer|text) (is|was|are|were) (none|null|missing)"
-    r"|without (any )?(choices|content|output)|did not (return|contain)",
+    names=NOTHING_CAME,
     good="Ask again, or say that the answer is empty.",
     sources=(
         Source(

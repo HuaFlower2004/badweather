@@ -55,6 +55,10 @@ class Cell:
     verdict: Verdict | None  # None: this cannot happen with the API that the client uses
 
 
+class FailsInGoodWeather(Exception):
+    """The program does not work with this version of the library, so its cells mean nothing."""
+
+
 class Sink:
     """A proxy that lets nothing through and remembers who knocked.
 
@@ -107,15 +111,15 @@ class Bench:
         return Cell(client.id, row.id, run, verdict_on(calm, run, row) if happened else None)
 
     def calm(self, client: Client, mode: str) -> Run:
-        """What the client does in good weather. If that is not flawless, no cell means anything."""
+        """What the client does in good weather."""
         key = (client.id, mode)
         with self._calming[key]:
             if key not in self._calm:
-                run = self.run(client, mode)
-                if run.exit_code != 0 or not run.stdout.strip():
-                    raise RuntimeError(f"{client.id} {mode} fails in good weather:\n{run.stderr}")
-                self._calm[key] = run
-            return self._calm[key]
+                self._calm[key] = self.run(client, mode)
+            run = self._calm[key]
+        if run.exit_code != 0 or not run.stdout.strip():
+            raise FailsInGoodWeather(f"{client.id} {mode} fails in good weather:\n{run.stderr}")
+        return run
 
     def run(
         self,

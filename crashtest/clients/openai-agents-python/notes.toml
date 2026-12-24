@@ -1,0 +1,9 @@
+[[note]]
+rows = ["html-page"]
+outcomes = ["confusing error"]
+why = "The `openai` package returns the page as a string, and the error comes from the first use of it."
+
+[[note]]
+rows = ["cut-stream", "cut-tool-call"]
+outcomes = ["clear error"]
+why = "The SDK counts an answer only if `response.completed` came."

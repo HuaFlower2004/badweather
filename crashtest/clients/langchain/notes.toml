@@ -17,6 +17,7 @@ rows = ["bad-json"]
 outcomes = ["no result, silent"]
 why = "The call goes to `invalid_tool_calls`, with the reason. For the agent, a message without valid tool calls is the last one, so it ends with an empty text."
 code = "https://github.com/langchain-ai/langchain/blob/langchain==1.7.1/libs/langchain_v1/langchain/agents/factory.py#L2170"
+issue = "https://github.com/langchain-ai/langchain/issues/33504"
 fix = "The same middleware can look at `invalid_tool_calls`."
 
 [[note]]

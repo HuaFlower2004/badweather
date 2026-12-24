@@ -12,3 +12,8 @@ outcomes = ["still waiting"]
 why = "There is no limit by default."
 docs = "https://strandsagents.com/docs/user-guide/concepts/agents/agent-loop/"
 fix = "`agent(prompt, limits={\"turns\": 10})`"
+
+[[note]]
+rows = ["rate-limit-long"]
+outcomes = ["still waiting"]
+why = "The `openai` package gives up at once. Strands then asks again after 4, 8, 16 and 32 seconds."

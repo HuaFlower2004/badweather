@@ -23,3 +23,8 @@ rows = ["down"]
 outcomes = ["still waiting"]
 why = "By default LangChain.js tries seven times, with pauses that double from one second. That is more than the minute that a cell has."
 docs = "https://docs.langchain.com/oss/javascript/langchain/models"
+
+[[note]]
+rows = ["html-page", "empty"]
+outcomes = ["confusing error"]
+why = "There are no generations in the result, and `invoke` takes the first one."
