@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 from conftest import PATHS, request_body
 
+from badweather import wire
 from badweather.cli import main
 from badweather.failures import CATALOGUE
 from badweather.recorder import Recorder
@@ -56,6 +57,15 @@ def test_a_recording_reads_back_as_it_was(recorder, tmp_path, stream):
     assert [exchange.path for exchange in load(file)] == ["/v1/chat/completions", "/v1/messages"]
 
 
+def test_the_last_answer_is_recorded_when_the_program_leaves_early(recorder, monkeypatch):
+    monkeypatch.setattr(wire, "GAP", 0.05)  # so long after the last event comes the last chunk
+    body = json.dumps(request_body("chat", stream=True)).encode()
+    with urllib.request.urlopen(recorder.openai_url + "/chat/completions", body) as answer:
+        while answer.readline() != b"data: [DONE]\n":
+            pass
+    assert [exchange.reply.status for exchange in recorder.exchanges] == [200]
+
+
 def test_no_key_is_ever_written(recorder, tmp_path):
     question = [{"role": "user", "content": f"My key is {KEY}. Is that safe?"}]
     headers = {"Authorization": f"Bearer {KEY}", "x-api-key": KEY, "Cookie": f"session={KEY}"}
@@ -79,7 +89,7 @@ def test_an_api_that_cannot_be_reached_is_named():
     with Recorder("http://127.0.0.1:1/v1") as recorder:
         with pytest.raises(urllib.error.HTTPError) as error:
             post(recorder.openai_url + "/chat/completions", request_body("chat"))
-        assert "http://127.0.0.1:1/v1" in error.value.read().decode()
+        assert "could not reach http://127.0.0.1:1:" in error.value.read().decode()
 
 
 def exchanges(server, *bodies: dict) -> list[Exchange]:

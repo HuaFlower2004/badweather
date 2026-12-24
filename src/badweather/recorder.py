@@ -21,6 +21,8 @@ OPENAI, ANTHROPIC = "https://api.openai.com/v1", "https://api.anthropic.com"
 # a compressed answer would be of no use in a recording.
 HOP = {"host", "connection", "content-length", "transfer-encoding", "accept-encoding", "expect"}
 
+LAST_ANSWER = 10.0  # seconds to wait for the end of an answer when the program is gone
+
 
 class Recorder:
     """Listens on this machine, and forwards to the addresses that the program would have used.
@@ -30,9 +32,10 @@ class Recorder:
     """
 
     def __init__(self, openai: str = OPENAI, anthropic: str = ANTHROPIC) -> None:
-        self.exchanges: list[Exchange] = []
         self.secrets: set[str] = set()
-        self._lock = threading.Lock()
+        self._exchanges: list[Exchange] = []
+        self._open = 0  # requests with an answer that is still on its way
+        self._change = threading.Condition()
         self._upstream = {"/openai/v1": openai.rstrip("/"), "/anthropic": anthropic.rstrip("/")}
         recorder = self
 
@@ -66,6 +69,17 @@ class Recorder:
         self._server.shutdown()
         self._server.server_close()
 
+    @property
+    def exchanges(self) -> list[Exchange]:
+        """What was said, in the order of the requests.
+
+        Many programs are gone as soon as they have seen the last event. That can be before the
+        answer is in the list, so this waits for it.
+        """
+        with self._change:
+            self._change.wait_for(lambda: not self._open, LAST_ANSWER)
+            return list(self._exchanges)
+
     def _pass_on(self, client: BaseHTTPRequestHandler) -> None:
         prefix = next((p for p in self._upstream if client.path.startswith(p + "/")), None)
         if prefix is None or client.headers.get("transfer-encoding"):
@@ -81,32 +95,40 @@ class Recorder:
             headers={**headers, "accept-encoding": "identity"},
             method=client.command,
         )
-        # The place in the list is the order of the requests, not that of the answers.
         path = ("/v1" if prefix.endswith("/v1") else "") + rest.partition("?")[0]
-        with self._lock:
-            place = len(self.exchanges)
-            self.exchanges.append(Exchange(path, _parsed(body), Reply(502)))
-        answer: addinfourl
+        with self._change:
+            place = len(self._exchanges)
+            self._exchanges.append(Exchange(path, _parsed(body), Reply(502)))
+            self._open += 1
         try:
-            answer = urllib.request.build_opener(_NoRedirect).open(request)
-        except urllib.error.HTTPError as error:
-            answer = error  # an answer like any other, only not a 200
-        except OSError as problem:
-            message = f"badweather could not reach {self._upstream[prefix]}: {problem}"
-            _send(client, 502, {"content-type": "text/plain"}, message.encode())
-            return
-        with answer:
-            status = answer.status or 200
-            kind = answer.headers.get("content-type", "")
-            kept = {n: v for n, v in answer.headers.items() if n.lower() not in HOP}
-            if kind.startswith("text/event-stream"):
-                events = split_events(_relay(client, answer, kept))
-                reply = Reply(status, {"content-type": kind}, events=events)
-            else:
-                document = answer.read()
-                _send(client, status, kept, document)
-                reply = Reply(status, {"content-type": kind}, document)
-        self.exchanges[place] = Exchange(path, _parsed(body), reply)
+            self._exchanges[place] = Exchange(path, _parsed(body), _forward(client, request))
+        finally:
+            with self._change:
+                self._open -= 1
+                self._change.notify_all()
+
+
+def _forward(client: BaseHTTPRequestHandler, request: urllib.request.Request) -> Reply:
+    """Ask the real API, pass its answer on, and return what it was."""
+    answer: addinfourl
+    try:
+        answer = urllib.request.build_opener(_NoRedirect).open(request)
+    except urllib.error.HTTPError as error:
+        answer = error  # an answer like any other, only not a 200
+    except OSError as problem:
+        message = f"badweather could not reach {request.type}://{request.host}: {problem}"
+        _send(client, 502, {"content-type": "text/plain"}, message.encode())
+        return Reply(502)
+    with answer:
+        status = answer.status or 200
+        kind = answer.headers.get("content-type", "")
+        kept = {n: v for n, v in answer.headers.items() if n.lower() not in HOP}
+        if kind.startswith("text/event-stream"):
+            events = split_events(_relay(client, answer, kept))
+            return Reply(status, {"content-type": kind}, events=events)
+        document = answer.read()
+        _send(client, status, kept, document)
+        return Reply(status, {"content-type": kind}, document)
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
