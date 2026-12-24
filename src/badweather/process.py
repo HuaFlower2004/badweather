@@ -9,21 +9,36 @@ import sys
 import time
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from badweather.server import Server
 from badweather.verdict import Run
+
+if TYPE_CHECKING:
+    from badweather.recorder import Recorder
 
 PATIENCE = 60.0  # seconds after the first request
 STARTUP = 120.0  # seconds until the first request: importing a framework can take a while
 
 
-def addresses(server: Server) -> dict[str, str]:
+def addresses(server: Server | Recorder) -> dict[str, str]:
     """The variables from which the SDKs and frameworks take the address of the API."""
     return {
         "OPENAI_BASE_URL": server.openai_url,
         "OPENAI_API_BASE": server.openai_url,  # LlamaIndex, and others from before 2024
         "ANTHROPIC_BASE_URL": server.anthropic_url,
     }
+
+
+def surroundings(server: Server | Recorder) -> dict[str, str]:
+    """The environment of this process, with the API moved to this machine."""
+    local = "127.0.0.1,localhost"
+    env = {**os.environ, **addresses(server)}
+    for name in ("NO_PROXY", "no_proxy"):
+        env[name] = f"{env[name]},{local}" if env.get(name) else local
+    env.setdefault("PYTHONUNBUFFERED", "1")  # or the output of a stopped program would be lost
+    env.setdefault("PYTHONIOENCODING", "utf-8")
+    return env
 
 
 def run_program(

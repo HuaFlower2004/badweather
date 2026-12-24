@@ -50,6 +50,9 @@ class Conversation(Protocol):
     def turn(self, request: Request) -> Turn | Reply:
         """The good answer to a request, or a plain reply if it is not a question to the model."""
 
+    def settle(self, turn: Turn, spoiled: bool) -> None:
+        """Hear whether the program gets this answer as it is."""
+
 
 class Builtin:
     """A conversation for trying things out, without a recording.
@@ -72,6 +75,9 @@ class Builtin:
             return document({"error": {"message": f"badweather has no {request.path}"}}, 404)
         number, answer = self._answer(dialect, request)
         return Turn(number, dialect, request, dialect.reply(answer, request))
+
+    def settle(self, turn: Turn, spoiled: bool) -> None:
+        pass  # what comes next can be seen in the next request
 
     def _answer(self, dialect: Dialect, request: Request) -> tuple[int, Answer]:
         if "delete_folder" not in dialect.tools(request):

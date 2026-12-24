@@ -23,7 +23,7 @@ class Visit:
 
     request: Request
     at: float  # seconds since the server started
-    turn: int | None = None  # the answer that it asked for
+    turn: Turn | None = None  # the answer that it asked for; None if it was no question
     spoiled: bool = False
     sent: list[tuple[float, Step]] = field(default_factory=list)
     end: str = "still open"
@@ -61,7 +61,7 @@ class Server:
         self._onset: tuple[float, Turn] | None = None  # when a lasting failure began, and where
         self._connections: set[asyncio.Task[None]] = set()
         self._ready: threading.Event = threading.Event()
-        self._problem: OSError | None = None
+        self._problem: Exception | None = None
         self.first_request: float | None = None  # on the clock of time.perf_counter
 
     @property
@@ -90,7 +90,7 @@ class Server:
         self._loop = asyncio.SelectorEventLoop()
         try:
             self._loop.run_until_complete(self._serve())
-        except OSError as problem:
+        except (OSError, OverflowError) as problem:  # the port is taken, or is no port at all
             self._problem = problem
             self._ready.set()
         finally:
@@ -134,9 +134,10 @@ class Server:
         if isinstance(turn, Reply):
             steps = turn.steps()
         else:
-            visit.turn = turn.number
+            visit.turn = turn
             victim = self._victim(turn)
             visit.spoiled = victim is not None
+            self.conversation.settle(turn, visit.spoiled)
             steps = self.failure.spoil(victim) if self.failure and victim else turn.reply.steps()
         for step in steps:
             visit.sent.append((self._now(), step))
