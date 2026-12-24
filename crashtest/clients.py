@@ -41,6 +41,15 @@ class Client:
         windows = sys.platform == "win32"
         return self._environment / ("Scripts/python.exe" if windows else "bin/python")
 
+    @property
+    def interpreter(self) -> Path | None:
+        """The Python that the environment was made from, whose files appear in tracebacks."""
+        if self.language != "Python":
+            return None
+        lines = (self._environment / "pyvenv.cfg").read_text("utf-8").splitlines()
+        home = Path(next(line.partition("=")[2].strip() for line in lines if "home" in line))
+        return home if sys.platform == "win32" else home.parent
+
     def command(self, mode: str, program: str = "app") -> list[str]:
         if self.language == "Python":
             return [str(self._python), f"{program}.py", mode]

@@ -18,9 +18,10 @@ def plain():
 def stream():
     chunks = client.chat.completions.create(model="gpt-6.2-sol", messages=MESSAGES, stream=True)
     for chunk in chunks:
-        print(chunk.choices[0].delta.content or "", end="", flush=True)
-        if chunk.choices[0].finish_reason:
-            print("finish_reason:", chunk.choices[0].finish_reason, file=sys.stderr)
+        for choice in chunk.choices:  # none in the first chunk of Azure
+            print(choice.delta.content or "", end="", flush=True)
+            if choice.finish_reason:
+                print("finish_reason:", choice.finish_reason, file=sys.stderr)
     print()
 
 

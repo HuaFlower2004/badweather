@@ -9,14 +9,16 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from badweather.report import shortened
 from badweather.server import Visit
-from badweather.wire import HangUp, Send, Wait
-from crashtest.cells import Cell
+from badweather.verdict import Run
+from badweather.wire import HangUp, Request, Send, Wait
+from crashtest.cells import Cell, verdict_on
 from crashtest.clients import HERE, Client
+from crashtest.rows import ROWS, Row
 
 FILE = HERE / "results.json"
 MOST_STEPS = 40  # a stream of pings has no end
+MOST_VISITS = 12  # and some agents ask thousands of times
 
 
 class Results:
@@ -29,9 +31,8 @@ class Results:
         if file.exists():
             self.data = json.loads(file.read_text("utf-8"))
 
-    def add(self, client: Client, cell: Cell, expected: str, fixed: bool = False) -> None:
+    def add(self, client: Client, row: Row, cell: Cell, calm: Run, fixed: bool = False) -> None:
         with self._lock:
-            today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
             self.data["platform"] = f"{platform.system()} {platform.release()}"
             self.data["clients"][client.id] = {
                 "title": client.title,
@@ -41,23 +42,53 @@ class Results:
                 "version": client.version,
                 "docs": client.docs,
             }
-            self.data["good_weather"].setdefault(client.id, {})[cell.row] = expected
-            entry = self.data["cells"].setdefault(client.id, {})
+            self.data["good_weather"].setdefault(client.id, {})[row.mode] = {
+                "stdout": calm.stdout,
+                "stderr": calm.stderr,
+            }
+            record = {**_record(cell), "date": _today()}
+            row_of_cells = self.data["cells"].setdefault(client.id, {})
             if fixed:
-                entry[cell.row]["fixed"] = {**_record(cell), "date": today}
+                row_of_cells[row.id]["fixed"] = record
             else:
-                old = entry.get(cell.row, {})
-                entry[cell.row] = {**_record(cell), "date": today}
-                if "fixed" in old:
-                    entry[cell.row]["fixed"] = old["fixed"]
-            for visit in cell.run.visits:
-                if visit.spoiled:
-                    api = visit.request.path.rpartition("/v1/")[2]
-                    self.data["bytes"].setdefault(cell.row, {})[api] = _transcript(visit)
-                    break
-            self._save()
+                old = row_of_cells.get(row.id, {})
+                row_of_cells[row.id] = {**record, **{k: old[k] for k in old if k == "fixed"}}
+                self._keep_bytes(row, cell.run)
+            self.save()
 
-    def _save(self) -> None:
+    def cell(self, client: str, row: Row, fixed: bool = False) -> dict[str, Any] | None:
+        cell = self.data["cells"].get(client, {}).get(row.id)
+        return cell.get("fixed") if cell and fixed else cell
+
+    def judge_again(self) -> list[str]:
+        """Apply the rules to the saved outputs, and say what changes."""
+        changes = []
+        for client, cells in self.data["cells"].items():
+            for row in ROWS:
+                saved = cells.get(row.id, {})
+                for name, record in ((row.id, saved), (f"{row.id} fixed", saved.get("fixed"))):
+                    if not record or not record["outcome"]:
+                        continue
+                    before = record["outcome"], record["level"]
+                    record.update(self._judged(client, row, record))
+                    if before != (record["outcome"], record["level"]):
+                        after = f"{record['outcome']} ({record['level']})"
+                        changes.append(f"{client} {name}: {' ('.join(before)}) -> {after}")
+        return changes
+
+    def _judged(self, client: str, row: Row, record: dict[str, Any]) -> dict[str, str]:
+        good = self.data["good_weather"][client][row.mode]
+        calm = Run(0, good["stdout"], good["stderr"], 0)
+        return _verdict_fields(verdict_on(calm, _run_of(record), row))
+
+    def _keep_bytes(self, row: Row, run: Run) -> None:
+        for visit in run.visits:
+            if visit.spoiled:
+                api = visit.request.path.rpartition("/v1/")[2]
+                self.data["bytes"].setdefault(row.id, {})[api] = _transcript(visit)
+                return
+
+    def save(self) -> None:
         for key in ("clients", "good_weather", "cells", "bytes"):
             self.data[key] = dict(sorted(self.data[key].items()))
         text = json.dumps(self.data, ensure_ascii=False, indent=1) + "\n"
@@ -66,20 +97,44 @@ class Results:
         draft.replace(self.file)
 
 
+def _today() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+
+
 def _record(cell: Cell) -> dict[str, Any]:
-    run, verdict = cell.run, cell.verdict
+    run = cell.run
     return {
-        "outcome": verdict.outcome.value if verdict else None,
-        "level": verdict.level.value if verdict else None,
-        "evidence": verdict.evidence[:600] if verdict else "",
-        "remark": verdict.remark if verdict else "",
+        **_verdict_fields(cell.verdict),
         "exit_code": run.exit_code,
         "seconds": round(run.seconds, 1),
-        "stdout": run.stdout[:3000],
-        "stderr": shortened(run.stderr, 2500),
+        "stdout": run.stdout,
+        "stderr": run.stderr,
         "requests": len(run.visits),
-        "visits": [_visit(visit, run.visits[0].at) for visit in run.visits[:12]],
+        "visits": [_visit(visit, run.visits[0].at) for visit in run.visits[:MOST_VISITS]],
     }
+
+
+def _verdict_fields(verdict: Any) -> dict[str, str | None]:
+    if verdict is None:
+        return {"outcome": None, "level": None, "evidence": "", "expected": "", "remark": ""}
+    return {
+        "outcome": verdict.outcome.value,
+        "level": verdict.level.value,
+        "evidence": verdict.evidence[:600],
+        "expected": verdict.expected[:600],
+        "remark": verdict.remark,
+    }
+
+
+def _run_of(record: dict[str, Any]) -> Run:
+    """The run that a record is about, with everything that the rules look at."""
+    visits = [
+        Visit(Request("POST", visit["path"], {}), visit["at"], spoiled=visit["spoiled"])
+        for visit in record["visits"]
+    ]
+    visits += visits[-1:] * (record["requests"] - len(visits))
+    output = record["stdout"], record["stderr"]
+    return Run(record["exit_code"], *output, record["seconds"], visits)
 
 
 def _visit(visit: Visit, start: float) -> dict[str, Any]:

@@ -54,6 +54,7 @@ async function agentStream() {
         process.stdout.write(event.delta.text);
       }
     }
+    console.error("stop_reason:", (await events.finalMessage()).stop_reason);
   }
   console.log();
 }

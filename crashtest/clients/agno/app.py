@@ -1,5 +1,6 @@
 """After "Running Agents" on https://docs.agno.com"""
 
+import logging
 import sys
 
 from agno.agent import Agent, RunEvent
@@ -7,6 +8,11 @@ from agno.models.openai import OpenAIResponses
 
 QUESTION = "Can I delete the backup from 2019?"
 TASK = "Delete the backup from 2019."
+
+
+# Agno logs to stdout if that is no terminal. Here it goes to stderr, to keep the answer apart.
+for handler in logging.getLogger("agno").handlers:
+    handler.setStream(sys.stderr)
 
 
 def delete_folder(path: str) -> str:
@@ -29,6 +35,8 @@ def run_stream(agent, prompt):
     for chunk in agent.run(prompt, stream=True):
         if chunk.event == RunEvent.run_content and chunk.content:
             print(chunk.content, end="", flush=True)
+        elif chunk.event == RunEvent.run_error:
+            print("error event:", chunk.content, file=sys.stderr)
     print()
 
 

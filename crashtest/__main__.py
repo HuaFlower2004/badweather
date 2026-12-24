@@ -35,11 +35,17 @@ def main() -> None:
     parser.add_argument("--calm", action="store_true", help="only see what works in good weather")
     parser.add_argument("--save", action="store_true", help="write the cells to results.json")
     parser.add_argument("--missing", action="store_true", help="skip cells that are in there")
+    parser.add_argument("--judge", action="store_true", help="apply the rules to the saved cells")
     parser.add_argument("--newest", action="store_true", help="install the newest versions first")
     parser.add_argument("--jobs", type=int, default=1, help="clients to run at the same time")
     parser.add_argument("--patience", type=float, default=PATIENCE, metavar="SECONDS")
     options = parser.parse_args()
 
+    if options.judge:
+        results = Results()
+        print("\n".join(results.judge_again()) or "Every verdict stays as it is.")
+        results.save()
+        return
     chosen = list(clients.values()) if options.client == "all" else [clients[options.client]]
     for client in chosen:
         if options.newest or not client.installed:
@@ -70,8 +76,8 @@ def main() -> None:
                     cells.append(job.result())
                     show(cells[-1], client.version, options.bytes, brief=options.save)
                     if options.save:
-                        expected = bench.calm(client, row.mode).stdout
-                        results.add(client, cells[-1], expected, options.program == "fixed")
+                        calm_run = bench.calm(client, row.mode)
+                        results.add(client, row, cells[-1], calm_run, options.program == "fixed")
             if len(cells) > 1 and not options.save:
                 table(cells)
         for knock in sorted(set(sink.knocks)):
