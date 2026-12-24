@@ -1,0 +1,5 @@
+title = "OpenAI Agents"
+language = "TypeScript"
+package = "@openai/agents"
+docs = "https://openai.github.io/openai-agents-js/guides/streaming/"
+modes = ["plain", "stream", "agent", "agent-stream"]

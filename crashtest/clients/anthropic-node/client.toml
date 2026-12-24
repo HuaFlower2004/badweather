@@ -1,0 +1,5 @@
+title = "anthropic"
+language = "TypeScript"
+package = "@anthropic-ai/sdk"
+docs = "https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner"
+modes = ["plain", "stream", "agent", "agent-stream"]

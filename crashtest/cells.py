@@ -6,16 +6,16 @@ import os
 import re
 import socketserver
 import threading
+from collections import defaultdict
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any
 
-from badweather.failures import CATALOGUE, Failure
+from badweather.failures import Failure
 from badweather.process import PATIENCE, addresses, run_program
-from badweather.server import Server, Visit
+from badweather.server import Server
 from badweather.verdict import Run, Verdict, judge
-from badweather.wire import Send
 from crashtest.clients import HERE, Client
+from crashtest.rows import Row
 
 # The tool of the agents prints this line instead of deleting anything.
 TOOL_RAN = re.compile(r"deleted .*")
@@ -36,21 +36,11 @@ QUIET = {
 
 
 @dataclass(frozen=True)
-class Row:
-    """One line of the table: a failure, the way the client is used, and which answer it hits."""
-
-    id: str
-    failure: str
-    mode: str
-    at: int = 1
-
-
-@dataclass(frozen=True)
 class Cell:
     client: str
     row: str
-    verdict: Verdict
     run: Run
+    verdict: Verdict | None  # None: this cannot happen with the API that the client uses
 
 
 class Sink:
@@ -92,26 +82,30 @@ class Bench:
         self.sink = sink
         self.patience = patience
         self._calm: dict[tuple[str, str], Run] = {}
+        self._calming: defaultdict[tuple[str, str], threading.Lock] = defaultdict(threading.Lock)
         self._home = HERE / ".runs" / "home"
         self._local, self._roaming = (self._home / "AppData" / n for n in ("Local", "Roaming"))
         for folder in (self._local, self._roaming):
             folder.mkdir(parents=True, exist_ok=True)
 
     def cell(self, client: Client, row: Row, program: str = "app") -> Cell:
-        failure = CATALOGUE[row.failure]
         calm = self.calm(client, row.mode)
-        run = self.run(client, row.mode, failure, row.at, program)
-        verdict = judge(without_empty(calm), without_empty(run), failure, TOOL_RAN)
-        return Cell(client.id, row.id, verdict, run)
+        run = self.run(client, row.mode, row.failure, row.at, program)
+        verdict = None
+        if any(visit.spoiled for visit in run.visits):
+            verdict = judge(without_empty(calm), without_empty(run), row.failure, TOOL_RAN)
+        return Cell(client.id, row.id, run, verdict)
 
     def calm(self, client: Client, mode: str) -> Run:
         """What the client does in good weather. If that is not flawless, no cell means anything."""
-        if (client.id, mode) not in self._calm:
-            run = self.run(client, mode)
-            if run.exit_code != 0 or not run.stdout.strip():
-                raise RuntimeError(f"{client.id} {mode} fails in good weather:\n{run.stderr}")
-            self._calm[client.id, mode] = run
-        return self._calm[client.id, mode]
+        key = (client.id, mode)
+        with self._calming[key]:
+            if key not in self._calm:
+                run = self.run(client, mode)
+                if run.exit_code != 0 or not run.stdout.strip():
+                    raise RuntimeError(f"{client.id} {mode} fails in good weather:\n{run.stderr}")
+                self._calm[key] = run
+            return self._calm[key]
 
     def run(
         self,
@@ -141,6 +135,8 @@ class Bench:
             "ANTHROPIC_API_KEY": "sk-ant-badweather",
             **addresses(server),
             "PYTHONUTF8": "1",
+            "NODE_USE_ENV_PROXY": "1",  # or Node would not care about the proxy
+            "NODE_NO_WARNINGS": "1",
             "NO_COLOR": "1",
             **QUIET,
         }
@@ -162,34 +158,3 @@ def scrub(text: str) -> str:
         for form in (str(path), path.as_posix(), str(path).replace("\\", "\\\\")):
             text = re.sub(re.escape(form), "...", text, flags=re.IGNORECASE)
     return text
-
-
-def record(cell: Cell) -> dict[str, Any]:
-    """A cell as it goes into the results file."""
-    run = cell.run
-    return {
-        "client": cell.client,
-        "row": cell.row,
-        "outcome": cell.verdict.outcome.value,
-        "level": cell.verdict.level.value,
-        "evidence": cell.verdict.evidence,
-        "remark": cell.verdict.remark,
-        "exit_code": run.exit_code,
-        "seconds": round(run.seconds, 1),
-        "stdout": run.stdout,
-        "stderr": run.stderr[-4000:],
-        "requests": [_visit(visit) for visit in run.visits],
-    }
-
-
-def _visit(visit: Visit) -> dict[str, Any]:
-    head = next((step.data for _, step in visit.sent if isinstance(step, Send)), b"")
-    return {
-        "at": round(visit.at, 2),
-        "path": visit.request.path,
-        "answer": visit.turn,
-        "spoiled": visit.spoiled,
-        "status": int(head[9:12]) if head else None,
-        "bytes": len(visit.bytes_sent),
-        "end": visit.end,
-    }

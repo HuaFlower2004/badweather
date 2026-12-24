@@ -1,0 +1,5 @@
+title = "openai"
+language = "TypeScript"
+package = "openai"
+docs = "https://github.com/openai/openai-node#usage"
+modes = ["plain", "stream"]

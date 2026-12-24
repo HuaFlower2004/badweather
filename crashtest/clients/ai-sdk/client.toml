@@ -1,0 +1,5 @@
+title = "AI SDK"
+language = "TypeScript"
+package = "ai"
+docs = "https://ai-sdk.dev/docs/ai-sdk-core/generating-text"
+modes = ["plain", "stream", "agent", "agent-stream"]

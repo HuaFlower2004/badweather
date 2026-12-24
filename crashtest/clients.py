@@ -64,7 +64,11 @@ class Client:
     def install(self, newest: bool = False) -> None:
         """Install the pinned versions, or the newest ones, which then become the pinned ones."""
         if self.language != "Python":
-            action = ["update", "--save"] if newest else ["ci"]
+            action = ["ci"]
+            if newest:
+                manifest = json.loads((self.folder / "package.json").read_text("utf-8"))
+                packages = [f"{name}@latest" for name in manifest["dependencies"]]
+                action = ["install", "--save-exact", *packages]
             quiet = ["--no-audit", "--no-fund", "--ignore-scripts"]
             _call(_which("npm"), *action, *quiet, cwd=self.folder)
             return
