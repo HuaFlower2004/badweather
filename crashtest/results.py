@@ -75,7 +75,7 @@ def _record(cell: Cell) -> dict[str, Any]:
         "exit_code": run.exit_code,
         "seconds": round(run.seconds, 1),
         "stdout": run.stdout[:3000],
-        "stderr": run.stderr[-2500:],
+        "stderr": shortened(run.stderr, 2500),
         "requests": len(run.visits),
         "visits": [_visit(visit, run.visits[0].at) for visit in run.visits[:12]],
     }
@@ -91,6 +91,11 @@ def _visit(visit: Visit, start: float) -> dict[str, Any]:
         "status": int(head[9:12]) if head else None,
         "end": visit.end,
     }
+
+
+def shortened(text: str, size: int) -> str:
+    """Both ends of a long text: Python prints an error last, Node prints it first."""
+    return text if len(text) <= size else f"{text[: size // 2]}\n[…]\n{text[-size // 2 :]}"
 
 
 def _transcript(visit: Visit) -> list[str]:

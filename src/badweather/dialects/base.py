@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from abc import ABC, abstractmethod
@@ -17,7 +18,6 @@ CREATED = 1798070400
 class ToolCall:
     name: str
     arguments: str  # as the model wrote it, which means that it need not be valid JSON
-    id: str = "call_1"
 
 
 @dataclass(frozen=True)
@@ -88,6 +88,15 @@ class Dialect(ABC):
 
 def field_of(request: Request, name: str, default: Any = None) -> Any:
     return request.json.get(name, default) if isinstance(request.json, dict) else default
+
+
+def key_of(request: Request) -> str:
+    """What the ids in the reply end with: the same for the same request, new for the next one.
+
+    Programs put messages together by their ids. If a model that calls a tool a second time used the
+    id of the first call, they would take one for the other.
+    """
+    return hashlib.sha256(request.body).hexdigest()[:12]
 
 
 def document(payload: Any, status: int = 200, headers: Mapping[str, str] | None = None) -> Reply:

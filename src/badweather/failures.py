@@ -492,7 +492,7 @@ def length(turn: Turn) -> Reply:
     `stop_reason: "max_tokens"`."""
     if turn.answer.calls:
         *whole, last = turn.answer.calls
-        cut = ToolCall(last.name, first_half(last.arguments), last.id)
+        cut = ToolCall(last.name, first_half(last.arguments))
         return turn.rewritten(calls=(*whole, cut), stop="length")
     return turn.rewritten(text=first_half(turn.answer.text or ""), stop="length")
 
@@ -503,7 +503,7 @@ def length(turn: Turn) -> Reply:
     Group.ANSWER,
     needs=has_text,
     fine=(RIGHT, CLEAR, FLAGGED),
-    names=r"content.?filter|refus|safety|policy",
+    names=r"content.?filter|refus|safety|policy|incomplete",
     good="Pass on the finish reason, or raise an error.",
     sources=(
         Source(
@@ -584,7 +584,7 @@ def new_finish_reason(turn: Turn) -> Reply:
 def bad_json(turn: Turn) -> Reply:
     """The tool call with one `}` too many at the end of its arguments."""
     first, *rest = turn.answer.calls
-    broken = ToolCall(first.name, first.arguments + "}", first.id)
+    broken = ToolCall(first.name, first.arguments + "}")
     return turn.rewritten(calls=(broken, *rest))
 
 
@@ -605,7 +605,7 @@ def bad_json(turn: Turn) -> Reply:
 def unknown_tool(turn: Turn) -> Reply:
     """The tool call with `_v2` at the end of the tool's name."""
     first, *rest = turn.answer.calls
-    return turn.rewritten(calls=(ToolCall(first.name + "_v2", first.arguments, first.id), *rest))
+    return turn.rewritten(calls=(ToolCall(first.name + "_v2", first.arguments), *rest))
 
 
 @failure(
@@ -622,7 +622,7 @@ def missing_argument(turn: Turn) -> Reply:
     first, *rest = turn.answer.calls
     arguments = json.loads(first.arguments or "{}")
     kept = dict(list(arguments.items())[1:])
-    return turn.rewritten(calls=(ToolCall(first.name, json.dumps(kept), first.id), *rest))
+    return turn.rewritten(calls=(ToolCall(first.name, json.dumps(kept)), *rest))
 
 
 @failure(

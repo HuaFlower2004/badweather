@@ -12,6 +12,7 @@ from badweather.dialects.base import (
     Dialect,
     ToolCall,
     field_of,
+    key_of,
     payload_of,
     pieces,
     sse,
@@ -32,8 +33,9 @@ class Responses(Dialect):
 
     def document(self, answer: Answer, request: Request) -> dict[str, Any]:
         whole = answer.stop in ("end", "tools")
-        items = [_message(answer.text, whole)] if answer.text is not None else []
-        items += [_function_call(call, i, whole) for i, call in enumerate(answer.calls)]
+        key = key_of(request)
+        items = [_message(answer.text, key, whole)] if answer.text is not None else []
+        items += [_function_call(c, f"{key}_{i}", whole) for i, c in enumerate(answer.calls)]
         reason = None if whole else {"reason": self.stops.get(answer.stop, answer.stop)}
         return {
             **_envelope(request, "completed" if whole else "incomplete"),
@@ -97,7 +99,7 @@ class Responses(Dialect):
             if item.get("type") == "message":
                 text.append(text_of(item.get("content")))
             elif item.get("type") == "function_call":
-                calls.append(ToolCall(item["name"], item["arguments"], item["call_id"]))
+                calls.append(ToolCall(item["name"], item["arguments"]))
         stop = "tools" if calls else "end"
         if final.get("status") == "incomplete":
             reason = (final.get("incomplete_details") or {}).get("reason")
@@ -124,21 +126,21 @@ class Responses(Dialect):
         return [text_of(i.get("output")) for i in items if i.get("type") == "function_call_output"]
 
 
-def _message(text: str, whole: bool) -> dict[str, Any]:
+def _message(text: str, key: str, whole: bool) -> dict[str, Any]:
     return {
         "type": "message",
-        "id": "msg_badweather",
+        "id": f"msg_{key}",
         "status": "completed" if whole else "incomplete",
         "role": "assistant",
         "content": [{"type": "output_text", "text": text, "annotations": [], "logprobs": []}],
     }
 
 
-def _function_call(call: ToolCall, index: int, whole: bool) -> dict[str, Any]:
+def _function_call(call: ToolCall, key: str, whole: bool) -> dict[str, Any]:
     return {
         "type": "function_call",
-        "id": f"fc_{index}",
-        "call_id": call.id,
+        "id": f"fc_{key}",
+        "call_id": f"call_{key}",
         "name": call.name,
         "arguments": call.arguments,
         "status": "completed" if whole else "incomplete",
@@ -147,7 +149,7 @@ def _function_call(call: ToolCall, index: int, whole: bool) -> dict[str, Any]:
 
 def _envelope(request: Request, status: str) -> dict[str, Any]:
     return {
-        "id": "resp_badweather",
+        "id": f"resp_{key_of(request)}",
         "object": "response",
         "created_at": CREATED,
         "status": status,

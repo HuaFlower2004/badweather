@@ -12,6 +12,7 @@ from badweather.dialects.base import (
     ToolCall,
     document,
     field_of,
+    key_of,
     payload_of,
     pieces,
     sse,
@@ -44,8 +45,8 @@ class Messages(Dialect):
         blocks: list[dict[str, Any]] = []
         if answer.text is not None:
             blocks.append({"type": "text", "text": answer.text})
-        for call in answer.calls:
-            tool = {"type": "tool_use", "id": call.id, "name": call.name}
+        for index, call in enumerate(answer.calls):
+            tool = {"type": "tool_use", "id": f"toolu_{key_of(request)}_{index}", "name": call.name}
             blocks.append({**tool, "input": json.loads(whole_pairs(call.arguments))})
         return {
             **self._envelope(request),
@@ -76,7 +77,8 @@ class Messages(Dialect):
             index += 1
         yield event("ping")
         for call in answer.calls:
-            start = {"type": "tool_use", "id": call.id, "name": call.name, "input": {}}
+            id = f"toolu_{key_of(request)}_{index}"
+            start = {"type": "tool_use", "id": id, "name": call.name, "input": {}}
             arguments = call.arguments
             if not self._eager(request, call.name):
                 arguments = whole_pairs(arguments, close=False)
@@ -101,13 +103,12 @@ class Messages(Dialect):
                     arguments = json.dumps(block["input"], ensure_ascii=False)
                     calls[index] = {
                         "name": block["name"],
-                        "id": block["id"],
                         "arguments": arguments,
                     }
         for event in map(payload_of, reply.events or ()):
             block, delta = event.get("content_block") or {}, event.get("delta") or {}
             if block.get("type") == "tool_use":
-                calls[event["index"]] = {"name": block["name"], "id": block["id"], "arguments": ""}
+                calls[event["index"]] = {"name": block["name"], "arguments": ""}
             elif delta.get("type") == "text_delta":
                 text.append(delta["text"])
             elif delta.get("type") == "input_json_delta" and event["index"] in calls:
@@ -157,7 +158,7 @@ class Messages(Dialect):
         # https://platform.claude.com/docs/en/build-with-claude/message-threads
         tools = sorted(self.tools(request)) if field_of(request, "thread") else []
         return {
-            "id": ".".join(["msg_badweather", *tools]),
+            "id": ".".join([f"msg_{key_of(request)}", *tools]),
             "type": "message",
             "role": "assistant",
             "model": field_of(request, "model", "claude-opus-5-6"),

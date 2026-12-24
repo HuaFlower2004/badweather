@@ -15,6 +15,7 @@ from badweather.dialects.base import (
     ToolCall,
     document,
     field_of,
+    key_of,
     payload_of,
     pieces,
     sse,
@@ -86,11 +87,11 @@ class Chat(Dialect):
         if answer.calls:
             message["tool_calls"] = [
                 {
-                    "id": call.id,
+                    "id": f"call_{key_of(request)}_{index}",
                     "type": "function",
                     "function": {"name": call.name, "arguments": call.arguments},
                 }
-                for call in answer.calls
+                for index, call in enumerate(answer.calls)
             ]
         choice = {
             "index": 0,
@@ -123,7 +124,8 @@ class Chat(Dialect):
         for piece in pieces(answer.text or ""):
             yield event({"content": piece})
         for index, call in enumerate(answer.calls):
-            opening = {"index": index, "id": call.id, "type": "function"}
+            id = f"call_{key_of(request)}_{index}"
+            opening = {"index": index, "id": id, "type": "function"}
             yield event(
                 {"tool_calls": [{**opening, "function": {"name": call.name, "arguments": ""}}]}
             )
@@ -148,7 +150,6 @@ class Chat(Dialect):
             for position, part in enumerate(message.get("tool_calls") or []):
                 call = calls.setdefault(part.get("index", position), {"name": "", "arguments": ""})
                 function = part.get("function") or {}
-                call["id"] = part.get("id") or call.get("id", "call_1")
                 call["name"] += function.get("name") or ""
                 call["arguments"] += function.get("arguments") or ""
             stop = choice.get("finish_reason") or stop
@@ -186,7 +187,7 @@ class Chat(Dialect):
 
 def _envelope(kind: str, request: Request) -> dict[str, Any]:
     return {
-        "id": "chatcmpl-badweather",
+        "id": f"chatcmpl-{key_of(request)}",
         "object": kind,
         "created": CREATED,
         "model": field_of(request, "model", "gpt-5"),

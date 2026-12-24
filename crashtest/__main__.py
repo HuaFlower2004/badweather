@@ -11,7 +11,7 @@ from badweather.verdict import Outcome
 from badweather.wire import HangUp, Send, Wait
 from crashtest.cells import Bench, Cell, Sink
 from crashtest.clients import Client, load
-from crashtest.results import Results
+from crashtest.results import Results, shortened
 from crashtest.rows import ROWS
 
 WORDS = {
@@ -104,7 +104,9 @@ def show(cell: Cell, version: str, with_bytes: bool, brief: bool) -> None:
     if brief:
         return
     print(f"  {run.seconds:.1f} s, exit code {run.exit_code}")
-    for name, text in (("stdout", run.stdout), ("stderr", run.stderr[-900:])):
+    if verdict and (verdict.evidence or verdict.remark):
+        print(f"  {verdict.remark or verdict.evidence.splitlines()[0]}")
+    for name, text in (("stdout", run.stdout), ("stderr", shortened(run.stderr, 1000))):
         for line in text.splitlines():
             print(f"  {name} | {line}")
     start = run.visits[0].at if run.visits else 0

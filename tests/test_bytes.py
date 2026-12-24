@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 import sse
@@ -206,6 +207,22 @@ def test_every_failure_is_explained():
         assert all(source.url.startswith("https://") for source in failure.sources)
         if failure.group is not Group.LEGAL and failure.id != "new-finish-reason":
             assert failure.names, f"{failure.id} needs a rule for clear errors"
+
+
+@pytest.mark.parametrize("api", APIS)
+def test_a_second_call_of_the_same_tool_has_a_new_id(server, api):
+    """Agents put a conversation together by its ids, so a repeated one would replace the first."""
+
+    def ids(body: dict) -> set[str]:
+        document = json.loads(ask(weather, api, body).body)
+        found = re.findall(r'"(?:id|call_id)": ?"([^"]+)"', json.dumps(document))
+        return set(found)
+
+    weather = server("tool-loop")
+    first = request_body(api, tools=True)
+    second = request_body(api, tools=True, metadata={"the tool": "says something"})
+    assert ids(first) == ids(first)
+    assert not ids(first) & ids(second)
 
 
 def test_an_anthropic_message_thread_keeps_its_tools(server):
