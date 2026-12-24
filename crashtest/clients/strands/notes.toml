@@ -1,0 +1,14 @@
+[[note]]
+rows = ["cut-stream", "html-page", "html-page-stream"]
+outcomes = ["wrong result, silent", "no result, silent"]
+why = "If the stream ends without a finish reason, `OpenAIModel` reports `end_turn`, the same as for a complete answer."
+code = "https://github.com/strands-agents/harness-sdk/blob/python/v1.71.0/strands-py/src/strands/models/openai.py#L1004"
+issue = "https://github.com/strands-agents/harness-sdk/issues/4722"
+fix = "An `AfterModelCallEvent` hook that raises an error if the answer has no token counts. They come last, so a stream that is cut has none."
+
+[[note]]
+rows = ["tool-loop"]
+outcomes = ["still waiting"]
+why = "There is no limit by default."
+docs = "https://strandsagents.com/docs/user-guide/concepts/agents/agent-loop/"
+fix = "`agent(prompt, limits={\"turns\": 10})`"

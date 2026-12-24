@@ -1,0 +1,12 @@
+[[note]]
+rows = ["error-in-stream", "reset-stream"]
+outcomes = ["wrong result, silent", "wrong result, flagged"]
+why = "Mastra asks again after an error in the stream, as documented. The text of the first attempt has already gone out, so the beginning comes twice."
+code = "https://github.com/mastra-ai/mastra/blob/@mastra/core@1.91.0/packages/core/src/processors/stream-error-retry-processor.ts#L240"
+docs = "https://mastra.ai/reference/processors/stream-error-retry-processor"
+fix = "`errorProcessors: []` for this call, and then look at `stream.error`."
+
+[[note]]
+rows = ["cut-stream", "cut-tool-call"]
+outcomes = ["wrong result, flagged"]
+why = "The finish reason says `interrupted`."

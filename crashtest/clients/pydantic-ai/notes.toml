@@ -1,0 +1,11 @@
+[[note]]
+rows = ["cut-stream"]
+outcomes = ["wrong result, silent"]
+why = "The stream ends without an error. What tells the difference is `result.response.finish_reason`, which is `None`."
+code = "https://github.com/pydantic/pydantic-ai/blob/v2.84.0/pydantic_ai_slim/pydantic_ai/models/openai/_responses_streaming.py#L269"
+fix = "After the stream, raise an error if `finish_reason` is `None`."
+
+[[note]]
+rows = ["cut-tool-call"]
+outcomes = ["right result"]
+why = "The arguments are not valid JSON, so Pydantic AI tells the model, and the model calls the tool again."

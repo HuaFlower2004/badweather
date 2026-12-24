@@ -1,0 +1,28 @@
+[[note]]
+rows = ["outage-after-tool", "empty-after-tool"]
+outcomes = ["wrong action"]
+why = "When a request to the model fails for good, CrewAI starts the task over, up to `max_retry_limit` times, which is 2 by default. A tool that has already run runs again."
+code = "https://github.com/crewAIInc/crewAI/blob/1.15.54/lib/crewai/src/crewai/agent/core.py#L1083"
+issue = "https://github.com/crewAIInc/crewAI/issues/5802"
+fix = "`Agent(max_retry_limit=0)`, or tools that can run twice without harm."
+
+[[note]]
+rows = ["cut-stream", "length", "filtered"]
+outcomes = ["wrong result, silent"]
+why = "CrewAI knows the finish reason, but the result does not have it. It is only in an event on the event bus."
+issue = "https://github.com/crewAIInc/crewAI/issues/7013"
+fix = "Listen to `LLMCallCompletedEvent`, and look at its `finish_reason` before you use the result."
+
+[[note]]
+rows = ["rate-limit-long", "bad-key", "too-long"]
+outcomes = ["clear error"]
+why = "CrewAI starts the task over after every kind of error, up to `max_retry_limit` times, also when the next attempt cannot succeed."
+code = "https://github.com/crewAIInc/crewAI/blob/1.15.54/lib/crewai/src/crewai/agent/core.py#L1061"
+issue = "https://github.com/crewAIInc/crewAI/issues/8332"
+fix = "`Agent(max_retry_limit=0)`"
+
+[[note]]
+rows = ["error-in-stream", "reset-stream"]
+outcomes = ["wrong result, flagged"]
+why = "CrewAI starts the task over after the error. The text of the first attempt was already streamed, so the beginning comes twice."
+fix = "`Agent(max_retry_limit=0)`"

@@ -1,0 +1,15 @@
+[[note]]
+rows = ["cut-stream", "cut-tool-call", "html-page-stream"]
+outcomes = ["wrong result, flagged"]
+why = "The finish reason says `interrupted`."
+
+[[note]]
+rows = ["error-in-stream"]
+outcomes = ["wrong result, flagged"]
+why = "`textStream` leaves errors out. By default `onError` prints them, which is what counts as a sign here."
+docs = "https://ai-sdk.dev/docs/ai-sdk-core/generating-text"
+
+[[note]]
+rows = ["rate-limit-long"]
+outcomes = ["clear error"]
+why = "A `Retry-After` of ten minutes is longer than the SDK is willing to wait, so it uses its own short pauses and asks twice more."

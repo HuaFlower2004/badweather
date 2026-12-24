@@ -1,0 +1,21 @@
+[[note]]
+rows = ["cut-stream", "html-page-stream"]
+outcomes = ["wrong result, silent", "no result, silent"]
+why = "`text_stream` ends when the body ends. What tells the difference is the `stop_reason` of the message, which is `None` then."
+issue = "https://github.com/anthropics/anthropic-sdk-python/pull/2180"
+fix = "After the loop, raise an error if `stop_reason` is `None`."
+
+[[note]]
+rows = ["cut-tool-call"]
+outcomes = ["no result, silent"]
+why = "The runner runs a tool only if the stop reason is `tool_use`. Here there is none, so it stops, and does not say why."
+code = "https://github.com/anthropics/anthropic-sdk-python/blob/v2.25.0/src/anthropic/lib/tools/_beta_runner.py#L124"
+fix = "After the loop, raise an error if `stop_reason` is `None`."
+
+[[note]]
+rows = ["tool-loop"]
+outcomes = ["still waiting"]
+why = "The tool runner goes on for as long as the model calls tools. `max_iterations` sets a limit, and there is none by default."
+code = "https://github.com/anthropics/anthropic-sdk-python/blob/v2.25.0/src/anthropic/lib/tools/_beta_runner.py#L582"
+docs = "https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner"
+fix = "`max_iterations=10`"

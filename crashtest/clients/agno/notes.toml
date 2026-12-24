@@ -1,0 +1,19 @@
+[[note]]
+rows = ["error-in-stream", "cut-stream", "html-page-stream"]
+outcomes = ["wrong result, silent", "no result, silent"]
+why = "The code that reads the stream has no branch for the `error` event, and does not notice that `response.completed` never came. The run ends as completed."
+code = "https://github.com/agno-agi/agno/blob/v3.3.6/libs/agno/agno/models/openai/responses.py#L1566"
+fix = "Stream with `stream_events=True`. Each `ModelRequestCompleted` event has the token counts, which come with the last event of the API, so a request without them was cut off."
+
+[[note]]
+rows = ["tool-loop"]
+outcomes = ["still waiting"]
+why = "There is no limit by default. With `tool_call_limit` Agno refuses to run the tool after so many calls, but it goes on asking the model."
+code = "https://github.com/agno-agi/agno/blob/v3.3.6/libs/agno/agno/models/base.py#L2186"
+fix = "Count the calls in the tool, and raise `StopAgentRun`."
+
+[[note]]
+rows = ["rate-limit-long", "down", "bad-key", "too-long", "html-page"]
+outcomes = ["wrong result, flagged"]
+why = "Agno raises no exception. `run()` returns with the status `ERROR`, and `content` holds the text of the error, in the place of the answer."
+fix = "Look at `response.status` before you use `response.content`."

@@ -1,0 +1,5 @@
+[[note]]
+rows = ["cut-stream"]
+outcomes = ["clear error"]
+why = "LiteLLM remembers whether a finish reason came, and raises an error if the stream ends without one."
+code = "https://github.com/BerriAI/litellm/blob/v1.115.0/litellm/litellm_core_utils/streaming_handler.py#L2649"

@@ -1,0 +1,12 @@
+[[note]]
+rows = ["cut-stream", "html-page-stream"]
+outcomes = ["wrong result, silent", "no result, silent"]
+why = "`[DONE]` ends the loop over the chunks, and so does the end of the body. The one sign that is left is that no chunk had a `finish_reason`."
+code = "https://github.com/openai/openai-python/blob/v3.76.1/src/openai/_streaming.py#L97"
+issue = "https://github.com/openai/openai-python/issues/4063"
+fix = "Remember the `finish_reason`, and raise an error if there was none."
+
+[[note]]
+rows = ["html-page", "empty"]
+outcomes = ["confusing error"]
+why = "The SDK returns what the server sent. The error comes one line later, from the program that uses it."

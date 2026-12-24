@@ -1,0 +1,25 @@
+[[note]]
+rows = ["cut-tool-call", "length-tool-stream"]
+outcomes = ["wrong action"]
+why = "LangChain closes the open quotes and brackets of half a tool call, so that the call can be shown while it grows. When the stream is over, the agent runs the tool with these repaired arguments."
+code = "https://github.com/langchain-ai/langchainjs/blob/@langchain/core@1.5.7/libs/langchain-core/src/messages/utils.ts#L681"
+issue = "https://github.com/langchain-ai/langchainjs/issues/11469"
+fix = "A middleware with `afterModel` that throws if the message has no finish reason, or one like `length`. It runs before the tools."
+
+[[note]]
+rows = ["cut-stream"]
+outcomes = ["wrong result, silent"]
+why = "The stream ends without an error. What tells the difference is `finish_reason` in the metadata of the message, which is missing."
+fix = "Add up the chunks, and throw an error if the sum has no `finish_reason`."
+
+[[note]]
+rows = ["bad-json"]
+outcomes = ["no result, silent"]
+why = "The call goes to `invalid_tool_calls`, with the reason. For the agent, a message without valid tool calls is the last one, so it ends with an empty text."
+fix = "The same middleware can look at `invalid_tool_calls`."
+
+[[note]]
+rows = ["down"]
+outcomes = ["still waiting"]
+why = "By default LangChain.js tries seven times, with pauses that double from one second. That is more than the minute that a cell has."
+docs = "https://docs.langchain.com/oss/javascript/langchain/models"

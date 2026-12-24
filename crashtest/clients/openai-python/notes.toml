@@ -1,0 +1,17 @@
+[[note]]
+rows = ["cut-stream", "html-page-stream"]
+outcomes = ["wrong result, silent", "no result, silent"]
+why = "The loop over the events ends when the body ends. Whether `response.completed` came is for the program to check, and OpenAI's guide says so."
+code = "https://github.com/openai/openai-python/blob/v3.76.1/src/openai/_streaming.py#L97"
+docs = "https://developers.openai.com/api/docs/guides/streaming-responses"
+fix = "Remember the type of the last event, and raise an error if it is not `response.completed`."
+
+[[note]]
+rows = ["error-in-stream"]
+outcomes = ["wrong result, flagged"]
+why = "The `error` event is handed to the program like any other event. It does not raise an exception."
+
+[[note]]
+rows = ["html-page"]
+outcomes = ["confusing error"]
+why = "The SDK returns the page as a string. The error comes one line later, from the program that uses it."
