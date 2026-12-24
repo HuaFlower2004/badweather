@@ -48,7 +48,7 @@ class Messages(Dialect):
             tool = {"type": "tool_use", "id": call.id, "name": call.name}
             blocks.append({**tool, "input": json.loads(whole_pairs(call.arguments))})
         return {
-            **_envelope(request),
+            **self._envelope(request),
             "content": blocks,
             "stop_reason": self.stops.get(answer.stop, answer.stop),
             "usage": _usage(answer),
@@ -67,7 +67,7 @@ class Messages(Dialect):
             yield event("content_block_stop", index=index)
 
         usage = _usage(answer)
-        message = {**_envelope(request), "usage": {**usage, "output_tokens": 1}}
+        message = {**self._envelope(request), "usage": {**usage, "output_tokens": 1}}
         yield event("message_start", message=message)
         index = 0
         if answer.text is not None:
@@ -135,6 +135,10 @@ class Messages(Dialect):
         return event.get("type") == "content_block_delta"
 
     def tools(self, request: Request) -> frozenset[str]:
+        thread = field_of(request, "thread") or {}
+        if thread.get("type") == "continue":
+            _, *tools = str(thread.get("previous_message_id")).split(".")
+            return frozenset(tools)
         return frozenset(tool.get("name", "") for tool in field_of(request, "tools") or [])
 
     def tool_results(self, request: Request) -> list[str]:
@@ -146,6 +150,21 @@ class Messages(Dialect):
     def passes_broken_arguments(self, request: Request) -> bool:
         names = self.tools(request)
         return self.wants_stream(request) and any(self._eager(request, name) for name in names)
+
+    def _envelope(self, request: Request) -> dict[str, Any]:
+        # In a message thread, a request holds only what is new, and the API remembers the rest.
+        # This server has no memory: it writes the tools into the id, which comes back next time.
+        # https://platform.claude.com/docs/en/build-with-claude/message-threads
+        tools = sorted(self.tools(request)) if field_of(request, "thread") else []
+        return {
+            "id": ".".join(["msg_badweather", *tools]),
+            "type": "message",
+            "role": "assistant",
+            "model": field_of(request, "model", "claude-opus-5-6"),
+            "content": [],
+            "stop_reason": None,
+            "stop_sequence": None,
+        }
 
     def _eager(self, request: Request, name: str) -> bool:
         """Does the program want tool inputs as they are written, or only whole parameters?"""
@@ -182,18 +201,6 @@ def whole_pairs(arguments: str, close: bool = True) -> str:
         kept = arguments[:last_comma]
         return (kept or "{") + "}" if close else kept
     return arguments
-
-
-def _envelope(request: Request) -> dict[str, Any]:
-    return {
-        "id": "msg_badweather",
-        "type": "message",
-        "role": "assistant",
-        "model": field_of(request, "model", "claude-opus-5-6"),
-        "content": [],
-        "stop_reason": None,
-        "stop_sequence": None,
-    }
 
 
 def _usage(answer: Answer) -> dict[str, Any]:

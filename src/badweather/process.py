@@ -17,6 +17,15 @@ PATIENCE = 60.0  # seconds after the first request
 STARTUP = 120.0  # seconds until the first request: importing a framework can take a while
 
 
+def addresses(server: Server) -> dict[str, str]:
+    """The variables from which the SDKs and frameworks take the address of the API."""
+    return {
+        "OPENAI_BASE_URL": server.openai_url,
+        "OPENAI_API_BASE": server.openai_url,  # LlamaIndex, and others from before 2024
+        "ANTHROPIC_BASE_URL": server.anthropic_url,
+    }
+
+
 def run_program(
     command: Sequence[str],
     server: Server,

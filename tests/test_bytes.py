@@ -206,3 +206,19 @@ def test_every_failure_is_explained():
         assert all(source.url.startswith("https://") for source in failure.sources)
         if failure.group is not Group.LEGAL and failure.id != "new-finish-reason":
             assert failure.names, f"{failure.id} needs a rule for clear errors"
+
+
+def test_an_anthropic_message_thread_keeps_its_tools(server):
+    """In a thread, later requests hold only what is new. The tools are not sent again."""
+    api = server()
+    first = request_body("messages", tools=True, thread={"type": "create"})
+    call = json.loads(ask(api, "messages", first).body)
+    assert call["content"][0]["name"] == "delete_folder"
+    result = {"type": "tool_result", "tool_use_id": "call_1", "content": "deleted /backups/2019"}
+    more = {
+        "model": "m",
+        "messages": [{"role": "user", "content": [result]}],
+        "thread": {"type": "continue", "previous_message_id": call["id"]},
+    }
+    report = json.loads(ask(api, "messages", more).body)
+    assert report["content"][0]["text"] == "Done. The backup from 2019 is gone."
