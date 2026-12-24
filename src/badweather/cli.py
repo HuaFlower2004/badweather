@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -222,7 +223,7 @@ def _run(options: argparse.Namespace) -> int:
         if options.show:
             for case in hits:
                 print("\n".join(report.full(case.run)))
-    print(report.closing(seen, " ".join(options.command), paint))
+    print(report.closing(seen, _typed(options.command), paint))
     return int(any(case.verdict.level is Level.BAD for case in seen))
 
 
@@ -238,6 +239,11 @@ def _found(command: list[str]) -> list[str]:
     if program is None:
         raise Unusable(f"There is no program called {command[0]!r}.")
     return [program, *command[1:]]
+
+
+def _typed(command: list[str]) -> str:
+    """The command as one would type it, with quotes around a path that has a space in it."""
+    return subprocess.list2cmdline(command) if sys.platform == "win32" else shlex.join(command)
 
 
 def _assignment(name: str, value: str) -> str:
